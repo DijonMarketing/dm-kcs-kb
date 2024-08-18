@@ -39,14 +39,14 @@ if( !class_exists( 'DM_KCS_KB' )){
 
 		public function __construct(){
 
-            // $this->load_textdomain();
+            $this->load_textdomain();
 
 			$this->define_constants(); 
 
             // require_once( DM_KCS_KB_PATH . "functions/functions.php" );
 
-            // require_once( DM_KCS_KB_PATH . "post-types/class.dm-kcs-kb-cpt.php" );
-            // $DMKCSKBPostType = new DM_KCS_KB_Post_Type();
+            require_once( DM_KCS_KB_PATH . "post-types/class.dm-kcs-kb-cpt.php" );
+            $DMKCSKBPostType = new DM_KCS_KB_Post_Type();
 
             // require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-shortcode.php" );
             // $DMKCSKBShortcode = new DM_KCS_KB_Shortcode();
@@ -69,7 +69,7 @@ if( !class_exists( 'DM_KCS_KB' )){
 
         public function load_textdomain(){
             load_plugin_textdomain(
-                'dm-kcs-kb',
+                'dm-kcs-kb-articles',
                 false,
                 dirname( plugin_basename( __FILE__ ) ) . '/languages/'
             );
@@ -79,32 +79,9 @@ if( !class_exists( 'DM_KCS_KB' )){
          * Activate the plugin
          */
         public static function activate(){
-            // update_option('rewrite_rules', '' );
+            update_option('rewrite_rules', '' );
 
-            // global $wpdb;
-
-            // $table_name = $wpdb->prefix . "dmkcskbmeta";
-
-            // $dmkcskb_db_version = get_option( 'dm_kcs_kb_db_version' ) ;
-
-            // if( empty( $dmkcskb_db_version ) ){
-            //     $query = "
-            //         CREATE TABLE $table_name (
-            //             meta_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-            //             article_id bigint(20) NOT NULL DEFAULT '0',
-            //             meta_key varchar(255) DEFAULT NULL,
-            //             meta_value longtext,
-            //             PRIMARY KEY  (meta_id),
-            //             KEY article_id (article_id),
-            //             KEY meta_key (meta_key))
-            //             ENGINE=InnoDB DEFAULT CHARSET=utf8;";
-                
-            //     require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
-            //     dbDelta( $query );
-
-            //     $dmkcskb_db_version = DM_KCS_KB_VERSION;
-            //     add_option( 'dm_kcs_kb_db_version', $dmkcskb_db_version );
-            // }
+            // global $wpdb; 
 
             // if( $wpdb->get_row( "SELECT post_name FROM {$wpdb->prefix}posts WHERE post_name = 'submit-article'" ) === null ){
                 
@@ -141,34 +118,26 @@ if( !class_exists( 'DM_KCS_KB' )){
          * Deactivate the plugin
          */
         public static function deactivate(){
-            // flush_rewrite_rules();
-            // unregister_post_type( 'dm-kcs-kb' );
+            flush_rewrite_rules();
+            unregister_post_type( 'dm-kcs-kb-articles' );
         }        
 
         /**
          * Uninstall the plugin
          */
         public static function uninstall(){
-            // delete_option( 'dm_kcs_kb_db_version' );
+            global $wpdb;
 
-            // global $wpdb;
-
-            // $wpdb->query(
-            //     "DELETE FROM $wpdb->posts
-            //     WHERE post_type = 'dm-kcs-kb'"
-            // );
+            $wpdb->query(
+                "DELETE FROM $wpdb->posts
+                WHERE post_type = 'dm-kcs-kb-articles'"
+            );
 
             // $wpdb->query(
             //     "DELETE FROM $wpdb->posts
             //     WHERE post_type = 'page'
             //     AND post_name IN( 'submit-article', 'edit-article' )"
             // );
-
-            // $wpdb->query( $wpdb->prepare(
-            //     "DROP TABLE IF EXISTS %s",
-            //     $wpdb->prefix . 'dmkcskbnmeta'
-            // ));            
-
         }  
         
         // public function register_scripts(){
