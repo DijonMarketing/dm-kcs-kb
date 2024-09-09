@@ -53,11 +53,11 @@ if( !class_exists( 'DM_KCS_KB' )){
             require_once( DM_KCS_KB_PATH . 'class.dm-kcs-kb-settings.php' );
             $DMKCSKBSettings = new DM_KCS_KB_Settings();
 
-            // require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-shortcode.php" );
-            // $DMKCSKBShortcode = new DM_KCS_KB_Shortcode();
+            require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-shortcode.php" );
+            $DMKCSKBShortcode = new DM_KCS_KB_Shortcode();
 
-            // require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-edit-shortcode.php" );
-            // $DMKCSKBEditShortcode = new DM_KCS_KB_Edit_Shortcode();
+            require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-edit-shortcode.php" );
+            $DMKCSKBEditShortcode = new DM_KCS_KB_Edit_Shortcode();
 
             // add_action( 'wp_enqueue_scripts', array( $this, 'register_scripts' ), 999 );
 
@@ -144,37 +144,37 @@ if( !class_exists( 'DM_KCS_KB' )){
         public static function activate(){
             update_option('rewrite_rules', '' );
 
-            // global $wpdb;
+            global $wpdb;
 
-            // if( $wpdb->get_row( "SELECT post_name FROM {$wpdb->prefix}posts WHERE post_name = 'submit-article'" ) === null ){
+            if( $wpdb->get_row( "SELECT post_name FROM {$wpdb->prefix}posts WHERE post_name = 'submit-article'" ) === null ){
 
-            //     $current_user = wp_get_current_user();
+                $current_user = wp_get_current_user();
 
-            //     $page = array(
-            //         'post_title'    => __('Submit Article', 'dm-kcs-kb' ),
-            //         'post_name' => 'submit-article',
-            //         'post_status'   => 'publish',
-            //         'post_author'   => $current_user->ID,
-            //         'post_type' => 'page',
-            //         'post_content'  => '<!-- wp:shortcode -->[dm_kcs_kb]<!-- /wp:shortcode -->'
-            //     );
-            //     wp_insert_post( $page );
-            // }
+                $page = array(
+                    'post_title'    => __('Submit Article', 'dm-kcs-kb' ),
+                    'post_name' => 'submit-article',
+                    'post_status'   => 'publish',
+                    'post_author'   => $current_user->ID,
+                    'post_type' => 'page',
+                    'post_content'  => '<!-- wp:shortcode -->[dm_kcs_kb]<!-- /wp:shortcode -->'
+                );
+                wp_insert_post( $page );
+            }
 
-            // if( $wpdb->get_row( "SELECT post_name FROM {$wpdb->prefix}posts WHERE post_name = 'edit-article'" ) === null ){
+            if( $wpdb->get_row( "SELECT post_name FROM {$wpdb->prefix}posts WHERE post_name = 'edit-article'" ) === null ){
 
-            //     $current_user = wp_get_current_user();
+                $current_user = wp_get_current_user();
 
-            //     $page = array(
-            //         'post_title'    => __('Edit Article', 'dm-kcs-kb' ),
-            //         'post_name' => 'edit-article',
-            //         'post_status'   => 'publish',
-            //         'post_author'   => $current_user->ID,
-            //         'post_type' => 'page',
-            //         'post_content'  => '<!-- wp:shortcode -->[dm_kcs_kb_edit]<!-- /wp:shortcode -->'
-            //     );
-            //     wp_insert_post( $page );
-            // }
+                $page = array(
+                    'post_title'    => __('Edit Article', 'dm-kcs-kb' ),
+                    'post_name' => 'edit-article',
+                    'post_status'   => 'publish',
+                    'post_author'   => $current_user->ID,
+                    'post_type' => 'page',
+                    'post_content'  => '<!-- wp:shortcode -->[dm_kcs_kb_edit]<!-- /wp:shortcode -->'
+                );
+                wp_insert_post( $page );
+            }
         }
 
         /**
