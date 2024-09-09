@@ -1,0 +1,65 @@
+<?php
+    $issue = get_post_meta( $post->ID, 'dm_kcs_kb_issue', true );
+    $environment = get_post_meta( $post->ID, 'dm_kcs_kb_environment', true );
+    $cause = get_post_meta( $post->ID, 'dm_kcs_kb_cause', true );
+    $resolution = get_post_meta( $post->ID, 'dm_kcs_kb_resolution', true );
+?>
+<table class="form-table dm-kcs-kb-metabox">
+    <input type="hidden" name="dm_kcs_kb_nonce" value="<?php echo wp_create_nonce( "dm_kcs_kb_nonce" ); ?>">
+    <tr>
+        <th>
+            <label for="dm_kcs_kb_issue"><?php esc_html_e( 'Issue', 'dm-kcs-kb' ); ?></label>
+        </th>
+        <td>
+            <input
+                type="textarea"
+                name="dm_kcs_kb_issue"
+                id="dm_kcs_kb_issue"
+                class="regular-text issue"
+                value="<?php echo( isset ( $issue ) ) ? esc_html( $issue ) : ''; ?>"
+            >
+        </td>
+    </tr>
+    <tr>
+        <th>
+            <label for="dm_kcs_kb_environment"><?php esc_html_e( 'Environment', 'dm-kcs-kb' ); ?></label>
+        </th>
+        <td>
+            <input
+                type="textarea"
+                name="dm_kcs_kb_environment"
+                id="dm_kcs_kb_environment"
+                class="regular-text environment"
+                value="<?php echo( isset ( $environment ) ) ? esc_html( $environment ) : ''; ?>"
+            >
+        </td>
+    </tr>
+    <tr>
+        <th>
+            <label for="dm_kcs_kb_cause"><?php esc_html_e( 'Cause', 'dm-kcs-kb' ); ?></label>
+        </th>
+        <td>
+            <input
+                type="textarea"
+                name="dm_kcs_kb_cause"
+                id="dm_kcs_kb_cause"
+                class="regular-text cause"
+                value="<?php echo( isset ( $cause ) ) ? esc_html( $cause ) : ''; ?>"
+            >
+        </td>
+    </tr>
+    <tr>
+        <th>
+            <label for="dm_kcs_kb_resolution"><?php esc_html_e( 'Resolution', 'dm-kcs-kb' ); ?></label>
+        </th>
+        <td>
+            <input
+                type="textarea"
+                name="dm_kcs_kb_resolution"
+                id="dm_kcs_kb_resolution"
+                class="regular-text resolution"
+                value="<?php echo( isset ( $resolution ) ) ? esc_html( $resolution ) : ''; ?>"
+            >
+        </td>
+    </tr>
+</table>

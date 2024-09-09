@@ -19,12 +19,12 @@ KCS Knowledgebase is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 2 of the License, or
 any later version.
- 
+
 KCS Knowledgebase is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 GNU General Public License for more details.
- 
+
 You should have received a copy of the GNU General Public License
 along with KCS Knowledgebase. If not, see https://www.gnu.org/licenses/gpl-2.0.html.
 */
@@ -41,12 +41,17 @@ if( !class_exists( 'DM_KCS_KB' )){
 
             $this->load_textdomain();
 
-			$this->define_constants(); 
+			$this->define_constants();
 
             // require_once( DM_KCS_KB_PATH . "functions/functions.php" );
 
-            require_once( DM_KCS_KB_PATH . "post-types/class.dm-kcs-kb-cpt.php" );
+            add_action( 'admin_menu', array( $this, 'add_menu' ) );
+
+            require_once( DM_KCS_KB_PATH . 'post-types/class.dm-kcs-kb-cpt.php' );
             $DMKCSKBPostType = new DM_KCS_KB_Post_Type();
+
+            require_once( DM_KCS_KB_PATH . 'class.dm-kcs-kb-settings.php' );
+            $DMKCSKBSettings = new DM_KCS_KB_Settings();
 
             // require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-shortcode.php" );
             // $DMKCSKBShortcode = new DM_KCS_KB_Shortcode();
@@ -56,8 +61,8 @@ if( !class_exists( 'DM_KCS_KB' )){
 
             // add_action( 'wp_enqueue_scripts', array( $this, 'register_scripts' ), 999 );
 
-            // add_filter( 'single_template', array( $this, 'load_custom_single_template' ) );
-            			
+            add_filter( 'single_template', array( $this, 'load_custom_single_template' ) );
+
 		}
 
 		public function define_constants(){
@@ -69,10 +74,68 @@ if( !class_exists( 'DM_KCS_KB' )){
 
         public function load_textdomain(){
             load_plugin_textdomain(
-                'dm-kcs-kb-articles',
+                'dm-kcs-kb',
                 false,
                 dirname( plugin_basename( __FILE__ ) ) . '/languages/'
             );
+        }
+
+        public function add_menu(){
+            add_menu_page(
+                esc_html__( 'KCS Articles', 'dm-kcs-kb' ),
+                esc_html__( 'KCS Articles', 'dm-kcs-kb' ),
+                'manage_options',
+                'dm_kcs_kb_admin',
+                array( $this, 'dm_kcs_kb_settings_page' ),
+                'dashicons-media-document',
+                5
+            );
+
+            add_submenu_page(
+                'dm_kcs_kb_admin',
+                esc_html__( 'Manage KCS Articles', 'dm-kcs-kb' ),
+                esc_html__( 'Manage KCS Articles', 'dm-kcs-kb' ),
+                'manage_options',
+                'edit.php?post_type=dm-kcs-kb',
+                null,
+                null
+            );
+
+            add_submenu_page(
+                'dm_kcs_kb_admin',
+                esc_html__( 'KCS Article Categories', 'dm-kcs-kb' ),
+                esc_html__( 'KCS Article Categories', 'dm-kcs-kb' ),
+                'manage_options',
+                'edit-tags.php?taxonomy=dm-kcs-kb-categories&post_type=dm-kcs-kb',
+                null,
+                null
+            );
+
+            add_submenu_page(
+                'dm_kcs_kb_admin',
+                esc_html__( 'Add New KCS Article', 'dm-kcs-kb' ),
+                esc_html__( 'Add New KCS Article', 'dm-kcs-kb' ),
+                'manage_options',
+                'post-new.php?post_type=dm-kcs-kb',
+                null,
+                null
+            );
+
+
+        }
+
+        public function dm_kcs_kb_settings_page(){
+            if( ! current_user_can( 'manage_options' ) ){
+                return;
+            }
+
+            if( isset( $_GET['settings-updated'] ) ){
+                add_settings_error( 'dm_kcs_kb_options', 'dm_kcs_kb_message', esc_html__( 'Settings Saved', 'dm-kcs-kb' ), 'success' );
+            }
+
+            settings_errors( 'dm_kcs_kb_options' );
+
+            require( DM_KCS_KB_PATH . 'views/dm-kcs-kb_settings.php' );
         }
 
         /**
@@ -81,10 +144,10 @@ if( !class_exists( 'DM_KCS_KB' )){
         public static function activate(){
             update_option('rewrite_rules', '' );
 
-            // global $wpdb; 
+            // global $wpdb;
 
             // if( $wpdb->get_row( "SELECT post_name FROM {$wpdb->prefix}posts WHERE post_name = 'submit-article'" ) === null ){
-                
+
             //     $current_user = wp_get_current_user();
 
             //     $page = array(
@@ -99,7 +162,7 @@ if( !class_exists( 'DM_KCS_KB' )){
             // }
 
             // if( $wpdb->get_row( "SELECT post_name FROM {$wpdb->prefix}posts WHERE post_name = 'edit-article'" ) === null ){
-                
+
             //     $current_user = wp_get_current_user();
 
             //     $page = array(
@@ -119,8 +182,8 @@ if( !class_exists( 'DM_KCS_KB' )){
          */
         public static function deactivate(){
             flush_rewrite_rules();
-            unregister_post_type( 'dm-kcs-kb-articles' );
-        }        
+            unregister_post_type( 'dm-kcs-kb' );
+        }
 
         /**
          * Uninstall the plugin
@@ -130,7 +193,7 @@ if( !class_exists( 'DM_KCS_KB' )){
 
             $wpdb->query(
                 "DELETE FROM $wpdb->posts
-                WHERE post_type = 'dm-kcs-kb-articles'"
+                WHERE post_type = 'dm-kcs-kb'"
             );
 
             // $wpdb->query(
@@ -138,8 +201,8 @@ if( !class_exists( 'DM_KCS_KB' )){
             //     WHERE post_type = 'page'
             //     AND post_name IN( 'submit-article', 'edit-article' )"
             // );
-        }  
-        
+        }
+
         // public function register_scripts(){
         //     wp_register_script( 'custom_js', DM_KCS_KB_URL . 'assets/jquery.custom.js', array( 'jquery' ), DM_KCS_KB_VERSION, true );
         //     wp_register_script( 'validate_js', DM_KCS_KB_URL . 'assets/jquery.validate.min.js', array( 'jquery' ), MDM_KCS_KB_VERSION, true );
@@ -148,12 +211,12 @@ if( !class_exists( 'DM_KCS_KB' )){
         //     }
         // }
 
-        // public function load_custom_single_template( $tpl ){
-        //     if( is_singular( 'dm-kcs-kb' ) ){
-        //         $tpl = DM_KCS_KB_PATH . 'views/templates/single-dm-kcs-kb.php';
-        //     }
-        //     return $tpl;
-        // }
+        public function load_custom_single_template( $tpl ){
+            if( is_singular( 'dm-kcs-kb' ) ){
+                $tpl = DM_KCS_KB_PATH . 'views/templates/single-dm-kcs-kb.php';
+            }
+            return $tpl;
+        }
 
 	}
 }
@@ -167,5 +230,5 @@ if (class_exists( 'DM_KCS_KB' )){
     register_uninstall_hook( __FILE__, array( 'DM_KCS_KB', 'uninstall' ) );
 
     // Instatiate the plugin class
-    $dm_kcs_kb = new DM_KCS_KB(); 
+    $dm_kcs_kb = new DM_KCS_KB();
 }
