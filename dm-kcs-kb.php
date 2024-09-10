@@ -175,6 +175,51 @@ if( !class_exists( 'DM_KCS_KB' )){
                 );
                 wp_insert_post( $page );
             }
+
+            add_role('dm-kcs-kb-admin', 'KCS Admin', array(
+                'read' => true,
+                'create_articles' => true,
+                'edit_articles' => true,
+                'edit_others_articles' => true,
+                'publish_articles' => true,
+                'manage_categories' => true,
+                'export' => true,
+                'import' => true,
+                'create_users' => true,
+                'promote_users' => true,
+                'delete_users' => true,
+                'remove_users' => true,
+                'edit_users' => true,
+                )
+            );
+
+            add_role('dm-kcs-kb-coach', 'KCS Coach', array(
+                'read' => true,
+                'create_articles' => true,
+                'edit_articles' => true,
+                'edit_others_articles' => true,
+                'publish_articles' => true,
+                'manage_categories' => true,
+                'export' => true,
+                'import' => true,
+                )
+            );
+
+            add_role('dm-kcs-kb-publisher', 'KCS Publisher', array(
+                'read' => true,
+                'create_articles' => true,
+                'edit_articles' => true,
+                'edit_others_articles' => true,
+                'publish_articles' => true,
+                )
+            );
+
+            add_role('dm-kcs-kb-contributor', 'KCS Contributor', array(
+                'read' => true,
+                'create_articles' => true,
+                'edit_articles' => true,
+                )
+            );
         }
 
         /**
@@ -201,6 +246,11 @@ if( !class_exists( 'DM_KCS_KB' )){
                 WHERE post_type = 'page'
                 AND post_name IN( 'submit-article', 'edit-article' )"
             );
+
+            remove_role('dm-kcs-kb-admin');
+            remove_role('dm-kcs-kb-coach');
+            remove_role('dm-kcs-kb-publisher');
+            remove_role('dm-kcs-kb-contributor');
         }
 
         // public function register_scripts(){

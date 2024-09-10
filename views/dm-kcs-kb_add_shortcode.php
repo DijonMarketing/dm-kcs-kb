@@ -19,6 +19,7 @@ if( isset( $_POST['submitted'])){
     $environment    = $_POST['dm_kcs_kb_environment'];
     $cause          = $_POST['dm_kcs_kb_cause'];
     $resolution     = $_POST['dm_kcs_kb_resolution'];
+    $categories     = $_POST['dm_kcs_kb_categories'];
 
     if( trim( $title ) === '' ){
         $errors[] = esc_html__( 'Please enter the Title', 'dm-kcs-kb' );
@@ -51,9 +52,9 @@ if( isset( $_POST['submitted'])){
             'post_type' => 'dm-kcs-kb',
             'post_title'    => sanitize_text_field( $title ),
             // 'post_content'  => wp_kses_post( $content ),
-            // 'tax_input' => array(
-            //     'dm_kcs_kb_categories'   => sanitize_text_field( $singer )
-            // ),
+            'tax_input' => array(
+                'dm-kcs-kb-categories'   => sanitize_text_field( $categories )
+            ),
             'meta_input' => array(
                 'dm_kcs_kb_issue' => wp_kses_post( $issue ),
                 'dm_kcs_kb_environment' => wp_kses_post( $environment ),
@@ -132,18 +133,11 @@ if( isset( $_POST['submitted'])){
         }
         ?>
         <br />
-<!--
-        <fieldset id="additional-fields">
-            <label for="dm_kcs_kb_transliteration"><?php esc_html_e( 'Has transliteration?', 'dm-kcs-kb' ); ?></label>
-            <select name="dm_kcs_kb_transliteration" id="dm_kcs_kb_transliteration">
-                <option value="Yes" <?php if( isset( $transliteration ) ) selected( $transliteration, "Yes" ); ?>><?php esc_html_e( 'Yes', 'dm-kcs-kb' ); ?></option>
-                <option value="No" <?php if( isset( $transliteration ) ) selected( $transliteration, "No" ); ?>><?php esc_html_e( 'No', 'dm-kcs-kb' ); ?></option>
-            </select>
-            <label for="dm_kcs_kb_video_url"><?php esc_html_e( 'Video URL', 'dm-kcs-kb' ); ?></label>
-            <input type="url" name="dm_kcs_kb_video_url" id="dm_kcs_kb_video_url" value="<?php if( isset( $video ) ) echo $video; ?>" />
-        </fieldset>
+
+        <label for="dm_kcs_kb_categories"><?php esc_html_e( 'KCS Categories', 'dm-kcs-kb' ); ?></label>
+        <input type="text" name="dm_kcs_kb_categories" id="dm_kcs_kb_categories" value="<?php if( isset( $categories ) ) echo $categories; ?>" />
         <br />
--->
+
         <input type="hidden" name="dm_kcs_kb_action" value="save">
         <input type="hidden" name="action" value="editpost">
         <input type="hidden" name="dm_kcs_kb_nonce" value="<?php echo wp_create_nonce( 'dm_kcs_kb_nonce' ); ?>">

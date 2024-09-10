@@ -19,6 +19,7 @@ if( isset( $_POST['submitted'])){
     $environment    = $_POST['dm_kcs_kb_environment'];
     $cause          = $_POST['dm_kcs_kb_cause'];
     $resolution     = $_POST['dm_kcs_kb_resolution'];
+    $categories     = $_POST['dm_kcs_kb_categories'];
 
     if( trim( $title ) === '' ){
         $errors[] = esc_html__( 'Please enter the Title', 'dm-kcs-kb' );
@@ -50,9 +51,9 @@ if( isset( $_POST['submitted'])){
             'post_type' => 'dm-kcs-kb',
             'post_title'    => sanitize_text_field( $title ),
             // 'post_content'  => wp_kses_post( $content ),
-            // 'tax_input' => array(
-            //     'dm_kcs_kb_categories'   => sanitize_text_field( $singer )
-            // ),
+            'tax_input' => array(
+                'dm-kcs-kb-categories'   => sanitize_text_field( $categories )
+            ),
             'meta_input' => array(
                 'dm_kcs_kb_issue' => wp_kses_post( $issue ),
                 'dm_kcs_kb_environment' => wp_kses_post( $environment ),
@@ -118,18 +119,11 @@ if( current_user_can( 'edit_post', $post_ID )):
             wp_editor( get_post_meta( $post_ID, 'dm_kcs_kb_resolution', true ), 'dm_kcs_kb_resolution', array( 'wpautop' => true ) );
         ?>
         <br />
-<!--
-        <fieldset id="additional-fields">
-            <label for="dm_kcs_kb_transliteration"><?php esc_html_e( 'Has transliteration?', 'dm-kcs-kb' ); ?></label>
-            <select name="dm_kcs_kb_transliteration" id="dm_kcs_kb_transliteration">
-                <option value="Yes" <?php selected( $results[0]['meta_value'], "Yes" ); ?>><?php esc_html_e( 'Yes', 'dm-kcs-kb' ); ?></option>
-                <option value="No" <?php selected( $results[0]['meta_value'], "No" ); ?>><?php esc_html_e( 'No', 'dm-kcs-kb' ); ?></option>
-            </select>
-            <label for="dm_kcs_kb_video_url"><?php esc_html_e( 'Video URL', 'dm-kcs-kb' ); ?></label>
-            <input type="url" name="dm_kcs_kb_video_url" id="dm_kcs_kb_video_url" value="<?php echo $results[1]['meta_value']; ?>" />
-        </fieldset>
--->
+
+        <label for="dm_kcs_kb_categories"><?php esc_html_e( 'KCS Categories', 'dm-kcs-kb' ); ?></label>
+        <input type="text" name="dm_kcs_kb_categories" id="dm_kcs_kb_categories" value="<?php echo strip_tags( get_the_term_list( $post_ID, 'dm-kcs-kb-categories', '', ', ' ) ); ?>" />
         <br />
+
         <input type="hidden" name="dm_kcs_kb_action" value="update">
         <input type="hidden" name="action" value="editpost">
         <input type="hidden" name="dm_kcs_kb_nonce" value="<?php echo wp_create_nonce( 'dm_kcs_kb_nonce' ); ?>">
