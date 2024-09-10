@@ -53,8 +53,8 @@ if( !class_exists( 'DM_KCS_KB' )){
             require_once( DM_KCS_KB_PATH . 'class.dm-kcs-kb-settings.php' );
             $DMKCSKBSettings = new DM_KCS_KB_Settings();
 
-            require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-shortcode.php" );
-            $DMKCSKBShortcode = new DM_KCS_KB_Shortcode();
+            require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-add-shortcode.php" );
+            $DMKCSKBAddShortcode = new DM_KCS_KB_Add_Shortcode();
 
             require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-edit-shortcode.php" );
             $DMKCSKBEditShortcode = new DM_KCS_KB_Edit_Shortcode();
@@ -151,12 +151,12 @@ if( !class_exists( 'DM_KCS_KB' )){
                 $current_user = wp_get_current_user();
 
                 $page = array(
-                    'post_title'    => __('Submit Article', 'dm-kcs-kb' ),
+                    'post_title'    => __('KCS Knowledgebase Submit Article', 'dm-kcs-kb' ),
                     'post_name' => 'submit-article',
                     'post_status'   => 'publish',
                     'post_author'   => $current_user->ID,
                     'post_type' => 'page',
-                    'post_content'  => '<!-- wp:shortcode -->[dm_kcs_kb]<!-- /wp:shortcode -->'
+                    'post_content'  => '<!-- wp:shortcode -->[dm_kcs_kb_add]<!-- /wp:shortcode -->'
                 );
                 wp_insert_post( $page );
             }
@@ -166,7 +166,7 @@ if( !class_exists( 'DM_KCS_KB' )){
                 $current_user = wp_get_current_user();
 
                 $page = array(
-                    'post_title'    => __('Edit Article', 'dm-kcs-kb' ),
+                    'post_title'    => __('KCS Knowledgebase Edit Article', 'dm-kcs-kb' ),
                     'post_name' => 'edit-article',
                     'post_status'   => 'publish',
                     'post_author'   => $current_user->ID,
@@ -196,11 +196,11 @@ if( !class_exists( 'DM_KCS_KB' )){
                 WHERE post_type = 'dm-kcs-kb'"
             );
 
-            // $wpdb->query(
-            //     "DELETE FROM $wpdb->posts
-            //     WHERE post_type = 'page'
-            //     AND post_name IN( 'submit-article', 'edit-article' )"
-            // );
+            $wpdb->query(
+                "DELETE FROM $wpdb->posts
+                WHERE post_type = 'page'
+                AND post_name IN( 'submit-article', 'edit-article' )"
+            );
         }
 
         // public function register_scripts(){

@@ -20,30 +20,28 @@ if( isset( $_POST['submitted'])){
     $cause          = $_POST['dm_kcs_kb_cause'];
     $resolution     = $_POST['dm_kcs_kb_resolution'];
 
-    $options = get_option( 'dm_kcs_kb_options' );
-
     if( trim( $title ) === '' ){
         $errors[] = esc_html__( 'Please enter the Title', 'dm-kcs-kb' );
         $hasError = true;
     }
 
-    if( isset( $options['dm_kcs_kb_issue_required'] ) and trim( $issue ) === '' ){
-        $errors[] = esc_html__( 'Please, enter the ' . isset( $options['dm_kcs_kb_issue_label'] ) ? esc_attr( $options['dm_kcs_kb_issue_label'] ) : 'Issue', 'dm-kcs-kb' );
+    if( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_issue_required'] ) and trim( $issue ) === '' ){
+        $errors[] = esc_html__( 'Please, enter the ' . isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_issue_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_issue_label'] ) : 'Issue', 'dm-kcs-kb' );
         $hasError = true;
     }
 
-    if( isset( $options['dm_kcs_kb_environment_required'] ) and trim( $environment ) === '' ){
-        $errors[] = esc_html__( 'Please, enter the ' . isset( $options['dm_kcs_kb_environment_label'] ) ? esc_attr( $options['dm_kcs_kb_environment_label'] ) : 'Environment', 'dm-kcs-kb' );
+    if( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_environment_required'] ) and trim( $environment ) === '' ){
+        $errors[] = esc_html__( 'Please, enter the ' . isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_environment_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_environment_label'] ) : 'Environment', 'dm-kcs-kb' );
         $hasError = true;
     }
 
-    if( isset( $options['dm_kcs_kb_cause_required'] ) and trim( $cause ) === '' ){
-        $errors[] = esc_html__( 'Please, enter the ' . isset( $options['dm_kcs_kb_cause_label'] ) ? esc_attr( $options['dm_kcs_kb_cause_label'] ) : 'Cause', 'dm-kcs-kb' );
+    if( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_cause_required'] ) and trim( $cause ) === '' ){
+        $errors[] = esc_html__( 'Please, enter the ' . isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_cause_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_cause_label'] ) : 'Cause', 'dm-kcs-kb' );
         $hasError = true;
     }
 
-    if( isset( $options['dm_kcs_kb_resolution_required'] ) and trim( $resolution ) === '' ){
-        $errors[] = esc_html__( 'Please, enter the ' . isset( $options['dm_kcs_kb_resolution_label'] ) ? esc_attr( $options['dm_kcs_kb_resolution_label'] ) : 'Resolution', 'dm-kcs-kb' );
+    if( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_resolution_required'] ) and trim( $resolution ) === '' ){
+        $errors[] = esc_html__( 'Please, enter the ' . isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_resolution_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_resolution_label'] ) : 'Resolution', 'dm-kcs-kb' );
         $hasError = true;
     }
 
@@ -73,6 +71,7 @@ if( isset( $_POST['submitted'])){
 
 }
 ?>
+
 <div class="dm-kcs-kb">
     <form action="" method="POST" id="dm-kcs-kb-form">
         <?php
@@ -90,8 +89,11 @@ if( isset( $_POST['submitted'])){
         <label for="dm_kcs_kb_title"><?php esc_html_e( 'Title', 'dm-kcs-kb' ); ?> *</label>
         <input type="text" name="dm_kcs_kb_title" id="dm_kcs_kb_title" value="<?php if( isset( $title ) ) echo $title; ?>" required />
         <br />
+        <hr />
+        <br />
 
-        <label for="dm_kcs_kb_issue"><?php esc_html_e( isset( $options['dm_kcs_kb_issue_label'] ) ? esc_attr( $options['dm_kcs_kb_issue_label'] ) : 'Issue', 'dm-kcs-kb' ) . isset( $options['dm_kcs_kb_issue_required'] ) ? ' *' : ''; ?></label>
+        <label for="dm_kcs_kb_issue"><?php esc_html_e( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_issue_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_issue_label'] ) : 'Issue', 'dm-kcs-kb' );
+            echo isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_issue_required'] ) ? ' *' : ''; ?></label>
         <?php
         if( isset( $issue )){
             wp_editor( $issue, 'dm_kcs_kb_issue', array( 'wpautop' => true ) );
@@ -101,7 +103,7 @@ if( isset( $_POST['submitted'])){
         ?>
         <br />
 
-        <label for="dm_kcs_kb_environment"><?php esc_html_e( isset( $options['dm_kcs_kb_environment_label'] ) ? esc_attr( $options['dm_kcs_kb_environment_label'] ) : 'Environment', 'dm-kcs-kb' ) . isset( $options['dm_kcs_kb_environment_required'] ) ? ' *' : ''; ?></label>
+        <label for="dm_kcs_kb_environment"><?php esc_html_e( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_environment_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_environment_label'] ) : 'Environment', 'dm-kcs-kb' ) . isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_environment_required'] ) ? ' *' : ''; ?></label>
         <?php
         if( isset( $environment )){
             wp_editor( $environment, 'dm_kcs_kb_environment', array( 'wpautop' => true ) );
@@ -111,7 +113,7 @@ if( isset( $_POST['submitted'])){
         ?>
         <br />
 
-        <label for="dm_kcs_kb_cause"><?php esc_html_e( isset( $options['dm_kcs_kb_cause_label'] ) ? esc_attr( $options['dm_kcs_kb_cause_label'] ) : 'Cause', 'dm-kcs-kb' ) . isset( $options['dm_kcs_kb_cause_required'] ) ? ' *' : ''; ?></label>
+        <label for="dm_kcs_kb_cause"><?php esc_html_e( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_cause_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_cause_label'] ) : 'Cause', 'dm-kcs-kb' ) . isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_cause_required'] ) ? ' *' : ''; ?></label>
         <?php
         if( isset( $cause )){
             wp_editor( $cause, 'dm_kcs_kb_cause', array( 'wpautop' => true ) );
@@ -121,7 +123,7 @@ if( isset( $_POST['submitted'])){
         ?>
         <br />
 
-        <label for="dm_kcs_kb_resolution"><?php esc_html_e( isset( $options['dm_kcs_kb_resolution_label'] ) ? esc_attr( $options['dm_kcs_kb_resolution_label'] ) : 'Resolution', 'dm-kcs-kb' ) . isset( $options['dm_kcs_kb_resolution_required'] ) ? ' *' : ''; ?></label>
+        <label for="dm_kcs_kb_resolution"><?php esc_html_e( isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_resolution_label'] ) ? esc_attr( DM_KCS_KB_Settings::$options['dm_kcs_kb_resolution_label'] ) : 'Resolution', 'dm-kcs-kb' ) . isset( DM_KCS_KB_Settings::$options['dm_kcs_kb_resolution_required'] ) ? ' *' : ''; ?></label>
         <?php
         if( isset( $resolution )){
             wp_editor( $resolution, 'dm_kcs_kb_resolution', array( 'wpautop' => true ) );

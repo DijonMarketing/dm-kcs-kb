@@ -3,8 +3,13 @@
     $environment = get_post_meta( $post->ID, 'dm_kcs_kb_environment', true );
     $cause = get_post_meta( $post->ID, 'dm_kcs_kb_cause', true );
     $resolution = get_post_meta( $post->ID, 'dm_kcs_kb_resolution', true );
+
+    echo    '<span>Note: It is not recommended to edit KCS articles directly from these metadata boxes.' .
+            ' Instead use the edit page (<a href="../edit-article/?post=' . $post->ID .
+            '">edit-article/?post=' . $post->ID . '</a>) which presents this in a WYSIWYG editor.' .
+            '</span>';
 ?>
-<span>Note: It is not recommended to edit KCS articles directly from these metadata boxes. Instead use the edit-article page which presents this in a WYSIWYG editor.</span>
+
 <table class="form-table dm-kcs-kb-metabox">
     <input type="hidden" name="dm_kcs_kb_nonce" value="<?php echo wp_create_nonce( "dm_kcs_kb_nonce" ); ?>">
     <tr>
