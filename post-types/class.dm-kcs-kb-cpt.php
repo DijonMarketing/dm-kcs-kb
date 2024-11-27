@@ -12,6 +12,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
 
             add_action( 'pre_get_posts', array( $this, 'add_cpt_author' ) );
 
+            add_action( 'admin_init', array( $this, 'add_article_caps' ) );
         }
 
         public function create_post_type(){
@@ -24,10 +25,14 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                         'name'  => esc_html__( 'KCS Articles', 'dm-kcs-kb' ),
                         'singular_name' => esc_html__( 'KCS Article', 'dm-kcs-kb' ),
                     ),
-                    'capability_type' => array( 'article', 'articles' ),
+                    'capability_type' => 'article',
                     'map_meta_cap' => true,
                     'public'    => true,
-                    'supports'  => array( 'title', 'editor', 'author', 'thumbnail' ),
+                    'supports'  => array(
+                        'title',
+                        'editor',
+                        'author',
+                        'thumbnail' ),
                     'rewrite'   => array( 'slug' => 'articles' ),
                     'hierarchical'  => false,
                     'show_ui'   => true,
@@ -76,6 +81,21 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'normal',
                 'high'
             );
+        }
+
+        public function add_article_caps(){
+            $admin_role = get_role( 'administrator' );
+
+            $admin_role->add_cap( 'delete_articles' );
+            $admin_role->add_cap( 'delete_others_articles' );
+            $admin_role->add_cap( 'delete_private_articles' );
+            $admin_role->add_cap( 'delete_published_articles' );
+            $admin_role->add_cap( 'edit_articles' );
+            $admin_role->add_cap( 'edit_others_articles' );
+            $admin_role->add_cap( 'edit_private_articles' );
+            $admin_role->add_cap( 'edit_published_articles' );
+            $admin_role->add_cap( 'publish_articles' );
+            $admin_role->add_cap( 'read_private_articles' );
         }
 
         public function add_inner_meta_boxes( $post ){

@@ -1,25 +1,61 @@
-<?php get_header(); ?>
+<?php get_header();
 
-<div class="wrap">
-    <div id="primary" class="content-area">
+while( have_posts() ):
+    the_post();
+
+    $post_id = get_the_ID();
+
+    $issue = get_post_meta( $post_id, 'dm_kcs_kb_issue', true );
+    $environment = get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
+    $cause = get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
+    $resolution = get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
+    $categories = get_the_terms( $post_id, 'dm-kcs-kb-categories' );
+
+    global $options;
+    $options = get_option( 'dm_kcs_kb_options' );
+
+?>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
     <main id="main" class="site-main kcs-main wp-block-group alignfull" role="main">
-
+    <div class="kcs-container">
+        <div class="kcs-main-column">
         <?php
-
-        while( have_posts() ):
-            the_post();
-
-            $post_id = get_the_ID();
-
-            $issue = get_post_meta( $post_id, 'dm_kcs_kb_issue', true );
-            $environment = get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
-            $cause = get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
-            $resolution = get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
-
-            global $options;
-            $options = get_option( 'dm_kcs_kb_options' );
+            if (
+                isset( $options['dm_kcs_kb_display_creation_date'] ) or
+                isset( $options['dm_kcs_kb_display_author'] ) or
+                isset( $options['dm_kcs_kb_display_last_edit_date'] ) or
+                isset( $options['dm_kcs_kb_display_last_editor'] )
+            ) {
         ?>
-
+        <div class="kcs-metadata">
+            <?php
+            if ( isset( $options['dm_kcs_kb_display_creation_date'] ) or isset( $options['dm_kcs_kb_display_author'] ) ) {
+                echo 'Created';
+                if ( isset( $options['dm_kcs_kb_display_creation_date'] ) ){
+                    echo ' on ' . get_the_date();
+                }
+                if ( isset( $options['dm_kcs_kb_display_author'] ) ){
+                    echo ' by ' . get_the_author();
+                }
+                if ( isset( $options['dm_kcs_kb_display_last_edit_date'] ) or isset( $options['dm_kcs_kb_display_last_editor'] ) ) {
+                    echo '&nbsp;&nbsp;|&nbsp;&nbsp;';
+                }
+            }
+            if ( isset( $options['dm_kcs_kb_display_last_edit_date'] ) or isset( $options['dm_kcs_kb_display_last_editor'] ) ) {
+                echo 'Last edited';
+                if ( isset( $options['dm_kcs_kb_display_last_edit_date'] ) ){
+                    echo ' on ' . get_the_modified_date();
+                }
+                if ( isset( $options['dm_kcs_kb_display_last_editor'] ) ){
+                    echo ' by ' . get_the_modified_author();
+                }
+            }
+            ?>
+        </div>
+        <?php
+            }
+        ?>
         <article id="post-<?php the_ID(); ?>" class="kcs-article">
             <div class="content wp-block-group">
                 <h1 class="entry-title kcs-title"><?php the_title(); ?> </h1>
@@ -63,11 +99,26 @@
                     }
                 ?>
             </div>
+
+            <?php
+                foreach ($categories as $category) {
+                ?>
+
+                <span class="kcs-chip">
+                    <span class="kcs-chip-text"><?php echo $category->name; ?></span>
+                </span>
+
+                <?php
+                }
+                ?>
         </article>
 
         <?php endwhile; ?>
-    </main>
     </div>
-</div>
+    <div class="kcs-sidebar">
+    </div>
+    </div>
+    </main>
+
 <?php
 get_footer();

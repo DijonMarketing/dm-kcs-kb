@@ -39,9 +39,9 @@ if( !class_exists( 'DM_KCS_KB' )){
 
 		public function __construct(){
 
-            $this->load_textdomain();
+            $this->define_constants();
 
-			$this->define_constants();
+            add_action( 'init', array( $this , 'load_textdomain' ) );
 
             // require_once( DM_KCS_KB_PATH . "functions/functions.php" );
 
@@ -59,9 +59,14 @@ if( !class_exists( 'DM_KCS_KB' )){
             require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-edit-shortcode.php" );
             $DMKCSKBEditShortcode = new DM_KCS_KB_Edit_Shortcode();
 
-            // add_action( 'wp_enqueue_scripts', array( $this, 'register_scripts' ), 999 );
+            require_once( DM_KCS_KB_PATH . 'widgets/class.dm-kcs-kb-widget.php' );
+            $DMKCSKBWidget = new DM_KCS_KB_Widget();
+
+            add_action( 'wp_enqueue_scripts', array( $this, 'register_scripts' ), 999 );
 
             add_filter( 'single_template', array( $this, 'load_custom_single_template' ) );
+            add_filter( 'archive_template', array( $this, 'load_custom_archive_template' ) );
+
 
 		}
 
@@ -176,7 +181,8 @@ if( !class_exists( 'DM_KCS_KB' )){
                 wp_insert_post( $page );
             }
 
-            add_role('dm-kcs-kb-admin', 'KCS Admin', array(
+            remove_role( 'dm-kcs-kb-admin' );
+            add_role( 'dm-kcs-kb-admin', 'KCS Admin', array(
                 'read' => true,
                 'create_articles' => true,
                 'edit_articles' => true,
@@ -193,7 +199,8 @@ if( !class_exists( 'DM_KCS_KB' )){
                 )
             );
 
-            add_role('dm-kcs-kb-coach', 'KCS Coach', array(
+            remove_role( 'dm-kcs-kb-coach' );
+            add_role( 'dm-kcs-kb-coach', 'KCS Coach', array(
                 'read' => true,
                 'create_articles' => true,
                 'edit_articles' => true,
@@ -205,7 +212,8 @@ if( !class_exists( 'DM_KCS_KB' )){
                 )
             );
 
-            add_role('dm-kcs-kb-publisher', 'KCS Publisher', array(
+            remove_role( 'dm-kcs-kp-publisher' );
+            add_role( 'dm-kcs-kb-publisher', 'KCS Publisher', array(
                 'read' => true,
                 'create_articles' => true,
                 'edit_articles' => true,
@@ -214,7 +222,8 @@ if( !class_exists( 'DM_KCS_KB' )){
                 )
             );
 
-            add_role('dm-kcs-kb-contributor', 'KCS Contributor', array(
+            remove_role( 'dm-kcs-kb-contributor' );
+            add_role( 'dm-kcs-kb-contributor', 'KCS Contributor', array(
                 'read' => true,
                 'create_articles' => true,
                 'edit_articles' => true,
@@ -253,17 +262,28 @@ if( !class_exists( 'DM_KCS_KB' )){
             remove_role('dm-kcs-kb-contributor');
         }
 
-        // public function register_scripts(){
-        //     wp_register_script( 'custom_js', DM_KCS_KB_URL . 'assets/jquery.custom.js', array( 'jquery' ), DM_KCS_KB_VERSION, true );
-        //     wp_register_script( 'validate_js', DM_KCS_KB_URL . 'assets/jquery.validate.min.js', array( 'jquery' ), MDM_KCS_KB_VERSION, true );
-        //     if( is_singular( 'dm-kcs-kb' )){
-        //         wp_enqueue_style( 'dm-kcs-kb', DM_KCS_KB_URL . 'assets/style.css', array(), DM_KCS_KB_VERSION, 'all' );
-        //     }
-        // }
+        public function register_scripts(){
+            wp_register_script( 'custom_js', DM_KCS_KB_URL . 'assets/jquery/jquery.slim.min.js', array( 'jquery' ), DM_KCS_KB_VERSION, true );
+            wp_register_script( 'validate_js', DM_KCS_KB_URL . 'assets/jquery/jquery.slim.min.js', array( 'jquery' ), DM_KCS_KB_VERSION, true );
+
+            if( is_singular( 'dm-kcs-kb' )){
+                wp_enqueue_style( 'dm-kcs-kb', DM_KCS_KB_URL . 'assets/single-dm-kcs-kb.css', array(), DM_KCS_KB_VERSION, 'all' );
+            }
+            if( is_post_type_archive( 'dm-kcs-kb' )){
+                wp_enqueue_style( 'dm-kcs-kb', DM_KCS_KB_URL . 'assets/archive-dm-kcs-kb.css', array(), DM_KCS_KB_VERSION, 'all' );
+            }
+        }
 
         public function load_custom_single_template( $tpl ){
             if( is_singular( 'dm-kcs-kb' ) ){
                 $tpl = DM_KCS_KB_PATH . 'views/templates/single-dm-kcs-kb.php';
+            }
+            return $tpl;
+        }
+
+        public function load_custom_archive_template( $tpl ){
+            if( is_post_type_archive( 'dm-kcs-kb' ) ){
+                $tpl = DM_KCS_KB_PATH . 'views/templates/archive-dm-kcs-kb.php';
             }
             return $tpl;
         }
