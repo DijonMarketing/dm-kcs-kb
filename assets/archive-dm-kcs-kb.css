@@ -1,27 +1,29 @@
-section {
+/* 1. Scoped to avoid breaking the active WordPress theme */
+.kcs-archive .kcs-archive-item {
     position: relative;
-    margin-bottom: 48px !important;
     max-width: 860px;
     padding: 0;
     display: flex;
     flex-flow: row wrap;
-    margin: 0 auto;
+    margin: 0 auto 48px auto; /* Replaced !important with proper combined margin */
     align-items: stretch;
-    box-shadow: 0 2px 2px 0 rgba(0, 0, 0, .14), 0 3px 1px -2px rgba(0, 0, 0, .2), 0 1px 5px 0 rgba(0, 0, 0, .12);
-
+    border-radius: 4px;
+    /* Softened the box shadow for a more modern, premium look */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
-section a {
+/* Scope links strictly to your article cards */
+.kcs-archive .kcs-archive-item > a {
     text-decoration: none;
     width: 100%;
-    color: #616161 !important;
+    color: #4a5568; /* Modern dark gray, removed !important */
 }
 
-section a:hover {
+.kcs-archive .kcs-archive-item > a:hover {
     text-decoration: none;
 }
 
-.kcs-archive-card {
+.kcs-archive .kcs-archive-card {
     margin: 0;
     height: auto;
     display: flex;
@@ -33,12 +35,11 @@ section a:hover {
     z-index: 1;
     position: relative;
     background: #fff;
-    border-radius: 2px;
-    -webkit-tap-highlight-color: rgba(255, 255, 255, 0);
-    background-color:#fff;
+    border-radius: 4px;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.kcs-archive-text {
+.kcs-archive .kcs-archive-text {
     margin: 40px;
     flex-grow: 1;
     padding: 0;
@@ -46,28 +47,42 @@ section a:hover {
     width: calc(100% - 80px);
     height: auto;
     overflow: hidden;
-    -webkit-tap-highlight-color: rgba(255, 255, 255, 0);
+    -webkit-tap-highlight-color: transparent;
     text-decoration: none;
 }
 
+/* Keep chip styling consistent with single-dm-kcs-kb.css */
 .kcs-chip {
     height: 32px;
     line-height: 32px;
     padding: 0 12px;
     border: 0;
     border-radius: 16px;
-    background-color: #dedede;
+    background-color: #e2e8f0;
     display: inline-block;
-    color: rgba(0, 0, 0, .87);
-    margin: 2px 0;
+    color: #1a202c;
+    margin: 4px 6px 4px 0;
     font-size: 0;
     white-space: nowrap;
     text-align: left;
-    border-collapse: collapse;
-    border-spacing: 0;
 }
+
 .kcs-chip-text {
     font-size: 13px;
     vertical-align: middle;
     display: inline-block;
+    font-weight: 500;
+}
+
+/* 3. Mobile Responsiveness Fixes */
+@media screen and (max-width: 768px) {
+    .kcs-archive .kcs-archive-text {
+        /* CRITICAL FIX: Shrink margins on mobile so the text actually fits on the screen */
+        margin: 20px;
+        width: calc(100% - 40px);
+    }
+    
+    .kcs-archive .kcs-archive-item {
+        margin-bottom: 30px;
+    }
 }
