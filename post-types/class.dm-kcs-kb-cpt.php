@@ -7,14 +7,9 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             add_action( 'init', array( $this, 'create_taxonomy' ) );
             add_action( 'add_meta_boxes', array( $this, 'add_meta_boxes' ) );
 
-            // Use the post-type specific hook for better performance
             add_action( 'save_post_dm-kcs-kb', array( $this, 'save_post' ), 10, 2 );
             
             add_action( 'pre_get_posts', array( $this, 'add_cpt_author' ) );
-
-            // NOTE: add_article_caps on 'admin_init' was removed because it writes to the database 
-            // on every admin page load, causing massive performance issues. 
-            // These capabilities should be added on activation instead.
         }
 
         public function create_post_type(){
@@ -90,25 +85,25 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             require_once( DM_KCS_KB_PATH . 'views/dm-kcs-kb_metabox.php' );
         }
 
+        /**
+         * Enhanced Save Logic
+         * Implements strict HTML scrubbing to ensure that even admin-side edits
+         * follow the Knowledgebase's formatting standards.
+         */
         public static function save_post( $post_id, $post ){
-            // 1. Verify Nonce. If it's missing or invalid, stop. This prevents 
-            // overwriting data during unrelated REST/Autosave requests.
             if( ! isset( $_POST['dm_kcs_kb_nonce'] ) || ! wp_verify_nonce( $_POST['dm_kcs_kb_nonce'], 'dm_kcs_kb_nonce' ) ){
                 return;
             }
 
-            // 2. Ignore regular autosaves
             if( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ){
                 return;
             }
 
-            // 3. Dynamically check capabilities based on post type registration
             $post_type_object = get_post_type_object( $post->post_type );
             if( ! current_user_can( $post_type_object->cap->edit_post, $post_id ) ){
                 return;
             }
 
-            // 4. Securely save all fields using a loop to keep the code DRY (Don't Repeat Yourself)
             $meta_fields = array(
                 'dm_kcs_kb_issue',
                 'dm_kcs_kb_environment',
@@ -116,10 +111,35 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'dm_kcs_kb_resolution'
             );
 
+            /**
+             * Centralized Strict HTML Whitelist
+             * Explicitly omits 'style', 'class', 'face', and 'id'.
+             */
+            $kcs_strict_html = array(
+                'p'      => array(),
+                'br'     => array(),
+                'strong' => array(),
+                'b'      => array(),
+                'em'     => array(),
+                'i'      => array(),
+                'ul'     => array(),
+                'ol'     => array(),
+                'li'     => array(),
+                'a'      => array(
+                    'href'   => array(),
+                    'title'  => array(),
+                    'target' => array(),
+                ),
+            );
+
             foreach ( $meta_fields as $field ) {
                 if ( isset( $_POST[ $field ] ) ) {
-                    // Update handles checking if the new value is different than the old value for us automatically
-                    update_post_meta( $post_id, $field, wp_kses_post( wp_unslash( $_POST[ $field ] ) ) );
+                    // Use wp_kses with the strict whitelist instead of wp_kses_post
+                    update_post_meta( 
+                        $post_id, 
+                        $field, 
+                        wp_kses( wp_unslash( $_POST[ $field ] ), $kcs_strict_html ) 
+                    );
                 }
             }
         }

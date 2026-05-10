@@ -38,10 +38,31 @@ $success  = false;
 $options  = get_option( 'dm_kcs_kb_options', array() );
 
 $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm_kcs_kb_issue_label'] : __( 'Issue', 'dm-kcs-kb' );
-$environment_label = ! empty( $options['dm_get_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
+$environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
 $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
 $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
 $min_length        = isset( $options['dm_kcs_kb_min_length'] ) ? absint( $options['dm_kcs_kb_min_length'] ) : 10;
+
+/**
+ * Strict Allowed HTML Whitelist
+ * This explicitly forbids 'style', 'class', 'id', 'font', and 'color' attributes.
+ */
+$kcs_strict_html = array(
+    'p'      => array(),
+    'br'     => array(),
+    'strong' => array(),
+    'b'      => array(),
+    'em'     => array(),
+    'i'      => array(),
+    'ul'     => array(),
+    'ol'     => array(),
+    'li'     => array(),
+    'a'      => array(
+        'href'   => array(),
+        'title'  => array(),
+        'target' => array(),
+    ),
+);
 
 if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
     if ( wp_verify_nonce( $_POST['dm_kcs_kb_nonce'], 'dm_kcs_kb_nonce' ) ) {
@@ -89,6 +110,7 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         }
 
         if ( $hasError === false ) {
+            // Apply wp_kses with our strict whitelist to strip all style/font attributes
             $updated_post = array(
                 'ID'           => $post_id,
                 'post_title'   => sanitize_text_field( $title ),
@@ -96,10 +118,10 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                     'dm-kcs-kb-categories' => sanitize_text_field( $categories )
                 ),
                 'meta_input'   => array(
-                    'dm_kcs_kb_issue'       => wp_kses_post( $issue ),
-                    'dm_kcs_kb_environment' => wp_kses_post( $environment ),
-                    'dm_kcs_kb_cause'       => wp_kses_post( $cause ),
-                    'dm_kcs_kb_resolution'  => wp_kses_post( $resolution ),
+                    'dm_kcs_kb_issue'       => wp_kses( $issue, $kcs_strict_html ),
+                    'dm_kcs_kb_environment' => wp_kses( $environment, $kcs_strict_html ),
+                    'dm_kcs_kb_cause'       => wp_kses( $cause, $kcs_strict_html ),
+                    'dm_kcs_kb_resolution'  => wp_kses( $resolution, $kcs_strict_html ),
                 )
             );
 
@@ -127,6 +149,20 @@ $all_categories = get_terms( array(
     'hide_empty' => false,
 ) );
 $category_names = ! is_wp_error( $all_categories ) ? wp_list_pluck( $all_categories, 'name' ) : array();
+
+/**
+ * Configure restricted editor settings to scrub external formatting
+ * and limit styling options to prevent "lime green Times New Roman" issues.
+ */
+$restricted_editor_settings = array(
+    'media_buttons' => false,
+    'tinymce'       => array(
+        'toolbar1'      => 'bold,italic,bullist,numlist,link,unlink,undo,redo,removeformat',
+        'toolbar2'      => '', // Ensure second row is hidden
+        'paste_as_text' => true, // Force plain text pasting to scrub Word formatting
+    ),
+    'quicktags'     => array( 'buttons' => 'strong,em,link,ul,ol,li,close' )
+);
 ?>
 
 <div class="dm-kcs-kb dm-kcs-kb-form-container">
@@ -148,22 +184,38 @@ $category_names = ! is_wp_error( $all_categories ) ? wp_list_pluck( $all_categor
 
         <div class="kcs-form-field">
             <label><?php echo esc_html( $issue_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_issue_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
-            <?php wp_editor( $curr_issue, 'dm_kcs_kb_issue', array( 'textarea_rows' => 8 ) ); ?>
+            <?php 
+            $issue_settings = $restricted_editor_settings;
+            $issue_settings['textarea_rows'] = 8;
+            wp_editor( $curr_issue, 'dm_kcs_kb_issue', $issue_settings ); 
+            ?>
         </div>
 
         <div class="kcs-form-field">
             <label><?php echo esc_html( $environment_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_environment_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
-            <?php wp_editor( $curr_environment, 'dm_kcs_kb_environment', array( 'textarea_rows' => 4 ) ); ?>
+            <?php 
+            $env_settings = $restricted_editor_settings;
+            $env_settings['textarea_rows'] = 4;
+            wp_editor( $curr_environment, 'dm_kcs_kb_environment', $env_settings ); 
+            ?>
         </div>
 
         <div class="kcs-form-field">
             <label><?php echo esc_html( $cause_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_cause_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
-            <?php wp_editor( $curr_cause, 'dm_kcs_kb_cause', array( 'textarea_rows' => 4 ) ); ?>
+            <?php 
+            $cause_settings = $restricted_editor_settings;
+            $cause_settings['textarea_rows'] = 4;
+            wp_editor( $curr_cause, 'dm_kcs_kb_cause', $cause_settings ); 
+            ?>
         </div>
 
         <div class="kcs-form-field">
             <label><?php echo esc_html( $resolution_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_resolution_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
-            <?php wp_editor( $curr_resolution, 'dm_kcs_kb_resolution', array( 'textarea_rows' => 8 ) ); ?>
+            <?php 
+            $res_settings = $restricted_editor_settings;
+            $res_settings['textarea_rows'] = 8;
+            wp_editor( $curr_resolution, 'dm_kcs_kb_resolution', $res_settings ); 
+            ?>
         </div>
 
         <div class="kcs-form-field">
@@ -211,8 +263,11 @@ jQuery(document).ready(function($) {
             focus: function() { return false; },
             select: function(event, ui) {
                 var terms = split(this.value);
+                // remove the current input
                 terms.pop();
+                // add the selected item
                 terms.push(ui.item.value);
+                // add placeholder to get the comma-and-space at the end
                 terms.push("");
                 this.value = terms.join(", ");
                 return false;
