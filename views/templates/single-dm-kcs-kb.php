@@ -46,11 +46,20 @@ while ( have_posts() ) :
                         $show_edit_date     = ! empty( $options['dm_kcs_kb_display_last_edit_date'] );
                         $show_editor        = ! empty( $options['dm_kcs_kb_display_last_editor'] );
 
-                        if ( $show_creation_date || $show_author || $show_edit_date || $show_editor || current_user_can( 'edit_post', $post_id ) ) :
+                        if ( $show_creation_date || $show_author || $show_edit_date || $show_editor || is_user_logged_in() ) :
                             ?>
                             <div class="kcs-metadata">
                                 <?php
                                 $meta_parts = array();
+
+                                // Article ID for CRM linking - Visible to logged in users
+                                if ( is_user_logged_in() ) {
+                                    $meta_parts[] = sprintf(
+                                        '<strong>%s:</strong> %s',
+                                        __( 'Article ID', 'dm-kcs-kb' ),
+                                        esc_html( $post_id )
+                                    );
+                                }
                                 
                                 if ( $show_creation_date || $show_author ) {
                                     $creation = __( 'Created', 'dm-kcs-kb' );
@@ -66,7 +75,6 @@ while ( have_posts() ) :
                                     $meta_parts[] = $edit;
                                 }
 
-                                // ADDED: Direct link to frontend edit page for authorized users
                                 if ( current_user_can( 'edit_post', $post_id ) ) {
                                     $meta_parts[] = sprintf(
                                         '<a href="%s" class="kcs-edit-link">%s</a>',
@@ -139,7 +147,7 @@ while ( have_posts() ) :
             
             <aside class="kcs-sidebar">
                 <?php 
-                // Theme sidebar or plugin-specific widgets
+                // Widget area
                 ?>
             </aside>
         </div>
@@ -147,5 +155,6 @@ while ( have_posts() ) :
 
 <?php 
 endwhile;
+
 get_footer(); 
 ?>

@@ -18,6 +18,7 @@ if ( ! is_user_logged_in() ) {
 $errors   = array();
 $hasError = false;
 $success  = false;
+$new_id   = '';
 
 $options           = get_option( 'dm_kcs_kb_options', array() );
 $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm_kcs_kb_issue_label'] : __( 'Issue', 'dm-kcs-kb' );
@@ -91,7 +92,7 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                     'dm-kcs-kb-categories' => sanitize_text_field( $categories )
                 ),
                 'meta_input'   => array(
-                    // Scrub HTML strictly on save
+                    // Scrub HTML strictly on save using the custom whitelist
                     'dm_kcs_kb_issue'       => wp_kses( $issue, $kcs_strict_html ),
                     'dm_kcs_kb_environment' => wp_kses( $environment, $kcs_strict_html ),
                     'dm_kcs_kb_cause'       => wp_kses( $cause, $kcs_strict_html ),
@@ -104,6 +105,8 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
 
             if ( ! is_wp_error( $post_id ) ) {
                 $success = true;
+                // Use the raw post ID for CRM linking consistency
+                $new_id = $post_id;
                 $title = $issue = $environment = $cause = $resolution = $categories = '';
             } else {
                 $errors[] = esc_html__( 'An error occurred while saving the article.', 'dm-kcs-kb' );
@@ -134,7 +137,13 @@ $restricted_editor_settings = array(
     <h2><?php esc_html_e( 'Submit KCS Article', 'dm-kcs-kb' ); ?></h2>
     
     <?php if ( $success ) : ?>
-        <div class="success"><p><?php esc_html_e( 'Article submitted successfully!', 'dm-kcs-kb' ); ?></p></div>
+        <div class="success">
+            <p><?php esc_html_e( 'Article submitted successfully!', 'dm-kcs-kb' ); ?></p>
+            <p>
+                <strong><?php esc_html_e( 'Article ID:', 'dm-kcs-kb' ); ?></strong> 
+                <code><?php echo esc_html( $new_id ); ?></code>
+            </p>
+        </div>
     <?php endif; ?>
 
     <?php if ( ! empty( $errors ) ) : foreach ( $errors as $error ) : ?>
