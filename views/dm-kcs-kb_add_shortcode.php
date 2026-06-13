@@ -25,6 +25,7 @@ $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm
 $environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
 $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
 $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
+$keywords_label    = ! empty( $options['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb');
 $min_length        = isset( $options['dm_kcs_kb_min_length'] ) ? absint( $options['dm_kcs_kb_min_length'] ) : 10;
 
 /**
@@ -48,7 +49,7 @@ $kcs_strict_html = array(
     ),
 );
 
-$title = $issue = $environment = $cause = $resolution = $categories = '';
+$title = $issue = $environment = $cause = $resolution = $keywords = $categories = '';
 
 if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
     if ( wp_verify_nonce( $_POST['dm_kcs_kb_nonce'], 'dm_kcs_kb_nonce' ) ) {
@@ -58,6 +59,7 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         $environment = isset( $_POST['dm_kcs_kb_environment'] ) ? wp_unslash( $_POST['dm_kcs_kb_environment'] ) : '';
         $cause       = isset( $_POST['dm_kcs_kb_cause'] ) ? wp_unslash( $_POST['dm_kcs_kb_cause'] ) : '';
         $resolution  = isset( $_POST['dm_kcs_kb_resolution'] ) ? wp_unslash( $_POST['dm_kcs_kb_resolution'] ) : '';
+        $keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : '';
         $categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : '';
 
         // Validation logic
@@ -97,6 +99,7 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                     'dm_kcs_kb_environment' => wp_kses( $environment, $kcs_strict_html ),
                     'dm_kcs_kb_cause'       => wp_kses( $cause, $kcs_strict_html ),
                     'dm_kcs_kb_resolution'  => wp_kses( $resolution, $kcs_strict_html ),
+                    'dm_kcs_kb_keywords'    => wp_kses( $keywords, $kcs_strict_html)
                 ),
                 'post_status'  => 'pending'
             );
@@ -107,7 +110,7 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                 $success = true;
                 // Use the raw post ID for CRM linking consistency
                 $new_id = $post_id;
-                $title = $issue = $environment = $cause = $resolution = $categories = '';
+                $title = $issue = $environment = $cause = $resolution = $keywords = $categories = '';
             } else {
                 $errors[] = esc_html__( 'An error occurred while saving the article.', 'dm-kcs-kb' );
             }
@@ -190,6 +193,16 @@ $restricted_editor_settings = array(
             $res_settings['textarea_rows'] = 8;
             wp_editor( $resolution, 'dm_kcs_kb_resolution', $res_settings ); 
             ?>
+        </div>
+
+        <div class="kcs-form-field">
+            <label for="dm_kcs_kb_keywords"><?php echo esc_html( $keywords_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
+            <input
+                type="text"
+                name="dm_kcs_kb_keywords" 
+                id="dm_kcs_kb_keywords" 
+                value="<?php echo esc_attr( $keywords ); ?>"                
+            />            
         </div>
 
         <div class="kcs-form-field">

@@ -4,6 +4,7 @@
     $environment = get_post_meta( $post->ID, 'dm_kcs_kb_environment', true );
     $cause       = get_post_meta( $post->ID, 'dm_kcs_kb_cause', true );
     $resolution  = get_post_meta( $post->ID, 'dm_kcs_kb_resolution', true );
+    $keywords    = get_post_meta( $post->ID, 'dm_kcs_kb_keywords', true);
 
     // Fetch plugin settings to use custom labels
     $options = get_option( 'dm_kcs_kb_options', array() );
@@ -16,6 +17,7 @@
     $environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
     $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
     $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
+    $keywords_label    = ! empty( $options['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb' );
 
     // Determine Required flags (for a visual indicator in the admin UI)
     $req_html          = ' <span style="color: #d63638;" title="' . esc_attr__( 'Required for publication', 'dm-kcs-kb' ) . '">*</span>';
@@ -109,6 +111,25 @@
                 id="dm_kcs_kb_resolution"
                 class="kcs-resolution large-text"
             ><?php echo esc_textarea( $resolution ); ?></textarea>
+        </td>
+    </tr>
+    <tr>
+        <th>
+            <label for="dm_kcs_kb_keywords">
+                <?php echo esc_html( $keywords_label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                
+            </label>
+        </th>
+        <td>
+            <textarea
+                rows="3"
+                cols="100"
+                name="dm_kcs_kb_keywords"
+                id="dm_kcs_kb_keywords"
+                class="kcs-keywords large-text"
+                placeholder="<?php esc_attr_e( 'Enter search keywords separated by commas...', 'dm-kcs-kb' ); ?>"
+            ><?php echo esc_textarea( $keywords ); ?></textarea>
+            <p class="description"><?php esc_html_e( 'These terms are used strictly for search indexing and will not be displayed on the public frontend page.', 'dm-kcs-kb' ); ?></p>
         </td>
     </tr>
 </table>

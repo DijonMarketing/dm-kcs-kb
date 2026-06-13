@@ -71,7 +71,7 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                         'issue',
                         'environment',
                         'cause',
-                        'resolution',
+                        'resolution'
                     ),
                     'label_for' => 'dm_kcs_kb_display_archive_field'
                 )
@@ -173,6 +173,17 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                 'dm_kcs_kb_article_section',
                 array(
                     'label_for' => 'dm_kcs_kb_resolution_required'
+                )
+            );
+
+            add_settings_field(
+                'dm_kcs_kb_keywords_label',
+                esc_html__( 'Keywords Label', 'dm-kcs-kb' ),
+                array( $this, 'dm_kcs_kb_keywords_label_callback' ),
+                'dm_kcs_kb_page1',
+                'dm_kcs_kb_article_section',
+                array(
+                    'label_for' => 'dm_kcs_kb_keywords_label'
                 )
             );
 
@@ -382,6 +393,18 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
             <?php
         }
 
+        public function dm_kcs_kb_keywords_label_callback( $args ){
+            $value = isset( self::$options['dm_kcs_kb_keywords_label'] ) ? self::$options['dm_kcs_kb_keywords_label'] : 'Keywords';
+            ?>
+                <input
+                type="text"
+                name="dm_kcs_kb_options[dm_kcs_kb_keywords_label]"
+                id="dm_kcs_kb_keywords_label"
+                value="<?php echo esc_attr( $value ); ?>"
+                >
+            <?php
+        }
+
         public function dm_kcs_kb_min_length_callback( $args ){
             $value = isset( self::$options['dm_kcs_kb_min_length'] ) ? self::$options['dm_kcs_kb_min_length'] : '10';
             ?>
@@ -404,7 +427,8 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                 'dm_kcs_kb_issue_label'       => esc_html__( 'Issue', 'dm-kcs-kb' ),
                 'dm_kcs_kb_environment_label' => esc_html__( 'Environment', 'dm-kcs-kb' ),
                 'dm_kcs_kb_cause_label'       => esc_html__( 'Cause', 'dm-kcs-kb' ),
-                'dm_kcs_kb_resolution_label'  => esc_html__( 'Resolution', 'dm-kcs-kb' )
+                'dm_kcs_kb_resolution_label'  => esc_html__( 'Resolution', 'dm-kcs-kb' ),
+                'dm_kcs_kb_keywords_label'    => esc_html__( 'Keywords', 'dm-kcs-kb')
             );
 
             foreach ( $text_fields as $field_key => $default_label ) {

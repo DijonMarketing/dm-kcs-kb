@@ -41,6 +41,7 @@ $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm
 $environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
 $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
 $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
+$keywords_label    = ! empty( $optoins['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb');
 $min_length        = isset( $options['dm_kcs_kb_min_length'] ) ? absint( $options['dm_kcs_kb_min_length'] ) : 10;
 
 /**
@@ -72,6 +73,7 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         $environment = isset( $_POST['dm_kcs_kb_environment'] ) ? wp_unslash( $_POST['dm_kcs_kb_environment'] ) : '';
         $cause       = isset( $_POST['dm_kcs_kb_cause'] ) ? wp_unslash( $_POST['dm_kcs_kb_cause'] ) : '';
         $resolution  = isset( $_POST['dm_kcs_kb_resolution'] ) ? wp_unslash( $_POST['dm_kcs_kb_resolution'] ) : '';
+        $keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : '';
         $categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : '';
 
         // Validation logic based on settings
@@ -110,6 +112,25 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         }
 
         if ( $hasError === false ) {
+            // Enforce safe word-only filters for front-end editing
+            $clean_keywords = wp_strip_all_tags( $keywords );
+            $clean_keywords = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $clean_keywords );
+            $clean_keywords = sanitize_text_field( $clean_keywords );
+
+            $scrubbed_issue       = wp_kses( $issue, $kcs_strict_html );
+            $scrubbed_environment = wp_kses( $environment, $kcs_strict_html );
+            $scrubbed_cause       = wp_kses( $cause, $kcs_strict_html );
+            $scrubbed_resolution  = wp_kses( $resolution, $kcs_strict_html );
+
+            // Re-compile index strings dynamically
+            $compiled_content = DM_KCS_KB_Post_Type::compile_searchable_post_content(
+                $scrubbed_issue,
+                $scrubbed_environment,
+                $scrubbed_cause,
+                $scrubbed_resolution,
+                $clean_keywords
+            );
+
             // Apply wp_kses with our strict whitelist to strip all style/font attributes
             $updated_post = array(
                 'ID'           => $post_id,
@@ -118,10 +139,11 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                     'dm-kcs-kb-categories' => sanitize_text_field( $categories )
                 ),
                 'meta_input'   => array(
-                    'dm_kcs_kb_issue'       => wp_kses( $issue, $kcs_strict_html ),
-                    'dm_kcs_kb_environment' => wp_kses( $environment, $kcs_strict_html ),
-                    'dm_kcs_kb_cause'       => wp_kses( $cause, $kcs_strict_html ),
-                    'dm_kcs_kb_resolution'  => wp_kses( $resolution, $kcs_strict_html ),
+                    'dm_kcs_kb_issue'       => $scrubbed_issue,
+                    'dm_kcs_kb_environment' => $scrubbed_environment,
+                    'dm_kcs_kb_cause'       => $scrubbed_cause,
+                    'dm_kcs_kb_resolution'  => $scrubbed_resolution,
+                    'dm_kcs_kb_keywords'    => $clean_keywords,
                 )
             );
 
@@ -141,6 +163,7 @@ $curr_issue       = isset( $_POST['dm_kcs_kb_issue'] ) ? wp_unslash( $_POST['dm_
 $curr_environment = isset( $_POST['dm_kcs_kb_environment'] ) ? wp_unslash( $_POST['dm_kcs_kb_environment'] ) : get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
 $curr_cause       = isset( $_POST['dm_kcs_kb_cause'] ) ? wp_unslash( $_POST['dm_kcs_kb_cause'] ) : get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
 $curr_resolution  = isset( $_POST['dm_kcs_kb_resolution'] ) ? wp_unslash( $_POST['dm_kcs_kb_resolution'] ) : get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
+$curr_keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : get_post_meta( $post_id, 'dm_kcs_kb_keywords', true );
 $curr_categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : ( ( $term_list && ! is_wp_error( $term_list ) ) ? strip_tags( $term_list ) : '' );
 
 // Fetch all existing categories for autocomplete
@@ -216,6 +239,16 @@ $restricted_editor_settings = array(
             $res_settings['textarea_rows'] = 8;
             wp_editor( $curr_resolution, 'dm_kcs_kb_resolution', $res_settings ); 
             ?>
+        </div>
+
+        <div class="kcs-form-field">
+            <label for="dm_kcs_kb_keywords"><?php echo esc_html( $keywords_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
+            <input
+                type="text"
+                name="dm_kcs_kb_keywords" 
+                id="dm_kcs_kb_keywords" 
+                value="<?php echo esc_attr( $curr_keywords ); ?>"
+            />
         </div>
 
         <div class="kcs-form-field">

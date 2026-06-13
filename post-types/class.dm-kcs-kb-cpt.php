@@ -2,6 +2,9 @@
 
 if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
     class DM_KCS_KB_Post_Type{
+        // Static tracker flag preventing save recursion loops
+        private static $saving_compiled_content = false;
+
         public function __construct(){
             add_action( 'init', array( $this, 'create_post_type' ) );
             add_action( 'init', array( $this, 'create_taxonomy' ) );
@@ -86,6 +89,35 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
         }
 
         /**
+         * Reusable Static Helper to Compile KCS Field Data into structured searchable Post Content.
+         * Keywords are safely preserved inside HTML comments so they are indexed natively, but remain invisible.
+         */
+        public static function compile_searchable_post_content( $issue, $environment, $cause, $resolution, $keywords ) {
+            $options = get_option( 'dm_kcs_kb_options', array() );
+            $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm_kcs_kb_issue_label'] : 'Issue';
+            $environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : 'Environment';
+            $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : 'Cause';
+            $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : 'Resolution';
+
+            $content  = '<!-- KCS Article Structure Start -->';
+            $content .= "\n<h3>" . esc_html( $issue_label ) . '</h3>';
+            $content .= "\n<div>" . wp_kses_post( $issue ) . '</div>';
+            $content .= "\n<h3>" . esc_html( $environment_label ) . '</h3>';
+            $content .= "\n<div>" . wp_kses_post( $environment ) . '</div>';
+            $content .= "\n<h3>" . esc_html( $cause_label ) . '</h3>';
+            $content .= "\n<div>" . wp_kses_post( $cause ) . '</div>';
+            $content .= "\n<h3>" . esc_html( $resolution_label ) . '</h3>';
+            $content .= "\n<div>" . wp_kses_post( $resolution ) . '</div>';
+            
+            if ( ! empty( $keywords ) ) {
+                $content .= "\n<!-- Keywords: " . esc_html( $keywords ) . " -->";
+            }
+            $content .= "\n<!-- KCS Article Structure End -->";
+
+            return $content;
+        }
+
+        /**
          * Enhanced Save Logic
          * Implements strict HTML scrubbing to ensure that even admin-side edits
          * follow the Knowledgebase's formatting standards.
@@ -99,6 +131,10 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 return;
             }
 
+            if ( self::$saving_compiled_content ) {
+                return;
+            }
+
             $post_type_object = get_post_type_object( $post->post_type );
             if( ! current_user_can( $post_type_object->cap->edit_post, $post_id ) ){
                 return;
@@ -108,7 +144,8 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'dm_kcs_kb_issue',
                 'dm_kcs_kb_environment',
                 'dm_kcs_kb_cause',
-                'dm_kcs_kb_resolution'
+                'dm_kcs_kb_resolution',
+                'dm_kcs_kb_keywords'
             );
 
             /**
@@ -132,16 +169,45 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 ),
             );
 
+            $saved_values = array();
+
             foreach ( $meta_fields as $field ) {
                 if ( isset( $_POST[ $field ] ) ) {
-                    // Use wp_kses with the strict whitelist instead of wp_kses_post
-                    update_post_meta( 
-                        $post_id, 
-                        $field, 
-                        wp_kses( wp_unslash( $_POST[ $field ] ), $kcs_strict_html ) 
-                    );
+                    if ( $field === 'dm_kcs_kb_keywords' ) {
+                        // Keywords are strictly plain-text tags
+                        $raw_keywords = wp_unslash( $_POST[ $field ] );
+                        $stripped_tags = wp_strip_all_tags( $raw_keywords );
+                        $only_words_and_separators = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $stripped_tags );
+                        $clean_keywords = sanitize_text_field( $only_words_and_separators );
+                        
+                        update_post_meta( $post_id, $field, $clean_keywords );
+                        $saved_values['keywords'] = $clean_keywords;
+                    } else {
+                        $scrubbed_val = wp_kses( wp_unslash( $_POST[ $field ] ), $kcs_strict_html );
+                        update_post_meta( $post_id, $field, $scrubbed_val );
+                        
+                        $field_key = str_replace( 'dm_kcs_kb_', '', $field );
+                        $saved_values[ $field_key ] = $scrubbed_val;
+                    }
                 }
             }
+
+            // Fallback definitions in case specific inputs are absent during simple partial save operations
+            $issue_val       = isset( $saved_values['issue'] ) ? $saved_values['issue'] : get_post_meta( $post_id, 'dm_kcs_kb_issue', true );
+            $environment_val = isset( $saved_values['environment'] ) ? $saved_values['environment'] : get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
+            $cause_val       = isset( $saved_values['cause'] ) ? $saved_values['cause'] : get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
+            $resolution_val  = isset( $saved_values['resolution'] ) ? $saved_values['resolution'] : get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
+            $keywords_val    = isset( $saved_values['keywords'] ) ? $saved_values['keywords'] : get_post_meta( $post_id, 'dm_kcs_kb_keywords', true );
+
+            // Automatically compile content mapping blocks to allow native WordPress database indexing
+            $compiled_content = self::compile_searchable_post_content( $issue_val, $environment_val, $cause_val, $resolution_val, $keywords_val );
+
+            self::$saving_compiled_content = true;
+            wp_update_post( array(
+                'ID'           => $post_id,
+                'post_content' => $compiled_content,
+            ) );
+            self::$saving_compiled_content = false;
         }
     }
 }

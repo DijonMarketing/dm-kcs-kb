@@ -3,6 +3,9 @@
  * Custom template for displaying a single KCS Article.
  * We use get_header() and get_footer() to maintain theme shell, 
  * but control the internal rendering completely.
+ *
+ * This fallback template utilizes an adaptive CSS Variable design system
+ * to ensure legibility on generic third-party themes.
  */
 get_header(); 
 
@@ -29,6 +32,41 @@ while ( have_posts() ) :
     $resolution  = wp_kses_post( trim( get_post_meta( $post_id, 'dm_kcs_kb_resolution', true ) ) );
     $categories  = get_the_terms( $post_id, 'dm-kcs-kb-categories' );
     ?>
+
+    <!-- Safe CSS Variable Adapter Shield -->
+    <style>
+        :root {
+            --kcs-adaptive-bg: var(--md-sys-color-background, #f5f5f5);
+            --kcs-adaptive-surface: var(--md-sys-color-surface, #ffffff);
+            --kcs-adaptive-on-surface: var(--md-sys-color-on-surface, rgba(0, 0, 0, 0.87));
+            --kcs-adaptive-on-surface-variant: var(--md-sys-color-on-surface-variant, rgba(0, 0, 0, 0.6));
+            --kcs-adaptive-primary: var(--md-sys-color-primary, #1a73e8);
+            --kcs-adaptive-outline: var(--md-sys-color-outline-variant, #e0e0e0);
+        }
+        .kcs-main-wrapper {
+            background-color: var(--kcs-adaptive-bg) !important;
+        }
+        .kcs-article-card {
+            background-color: var(--kcs-adaptive-surface) !important;
+            border: 1px solid var(--kcs-adaptive-outline) !important;
+            color: var(--kcs-adaptive-on-surface) !important;
+        }
+        .kcs-card-header {
+            border-bottom: 1px solid var(--kcs-adaptive-outline) !important;
+        }
+        .kcs-title {
+            color: var(--kcs-adaptive-on-surface) !important;
+        }
+        .kcs-subtitle {
+            color: var(--kcs-adaptive-primary) !important;
+        }
+        .kcs-body-content, .kcs-body-content p, .kcs-body-content li {
+            color: var(--kcs-adaptive-on-surface-variant) !important;
+        }
+        .kcs-metadata {
+            color: var(--kcs-adaptive-on-surface-variant) !important;
+        }
+    </style>
 
     <main id="main" class="site-main kcs-main-wrapper" role="main">
         <div class="kcs-container">
@@ -71,7 +109,7 @@ while ( have_posts() ) :
                                 if ( $show_edit_date || $show_editor ) {
                                     $edit = __( 'Last edited', 'dm-kcs-kb' );
                                     if ( $show_edit_date ) $edit .= ' ' . __( 'on', 'dm-kcs-kb' ) . ' ' . get_the_modified_date();
-                                    if ( $show_editor ) $edit .= ' ' . __( 'by', 'dm-kcs-kb' ) . ' ' . get_the_modified_author();
+                                    if ( $show_editor ) $edit .= ' ' . __( 'by', 'dm-kcs-kb' ) . ' &bull; ' . get_the_modified_author();
                                     $meta_parts[] = $edit;
                                 }
 
@@ -147,7 +185,9 @@ while ( have_posts() ) :
             
             <aside class="kcs-sidebar">
                 <?php 
-                // Widget area
+                if ( is_active_sidebar( 'kcs-sidebar' ) ) {
+                    dynamic_sidebar( 'kcs-sidebar' );
+                }
                 ?>
             </aside>
         </div>

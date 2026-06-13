@@ -3,7 +3,7 @@
 /**
 * Plugin Name: KCS Knowledgebase
 * Plugin URI: https://www.dijonmarketing.com/plugins/dm-kcs-kb/
-* Description: Build a knowledgebase using all of the best practices of Knowledge Centered Support v6 as decribed by the Consortium for Service Innovation.
+* Description: Build a knowledgebase using all of the best practices of Knowledge Centered Support v6 as described by the Consortium for Service Innovation.
 * Version: 0.0.0
 * Author: Dijon Marketing
 * Text Domain: dm-kcs-kb
@@ -30,11 +30,13 @@ if( !class_exists( 'DM_KCS_KB' )){
             require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-add-shortcode.php" );
             require_once( DM_KCS_KB_PATH . "shortcodes/class.dm-kcs-kb-edit-shortcode.php" );
             require_once( DM_KCS_KB_PATH . 'widgets/class.dm-kcs-kb-widget.php' );
+            require_once( DM_KCS_KB_PATH . 'admin/class.dm-kcs-kb-import-export.php' );
 
             new DM_KCS_KB_Post_Type();
             new DM_KCS_KB_Settings();
             new DM_KCS_KB_Add_Shortcode();
             new DM_KCS_KB_Edit_Shortcode();
+            new DM_KCS_KB_Import_Export();
 
             add_action( 'init', array( $this, 'init_plugin' ), 5 );
             add_action( 'admin_menu', array( $this, 'add_menu' ) );
@@ -71,7 +73,13 @@ if( !class_exists( 'DM_KCS_KB' )){
         }
 
         public function register_kcs_meta() {
-            $meta_keys = array('dm_kcs_kb_issue', 'dm_kcs_kb_environment', 'dm_kcs_kb_cause', 'dm_kcs_kb_resolution');
+            $meta_keys = array(
+                'dm_kcs_kb_issue', 
+                'dm_kcs_kb_environment', 
+                'dm_kcs_kb_cause', 
+                'dm_kcs_kb_resolution', 
+                'dm_kcs_kb_keywords'
+            );
             foreach ( $meta_keys as $key ) {
                 register_post_meta( 'dm-kcs-kb', $key, array(
                     'show_in_rest' => true,
@@ -158,12 +166,34 @@ if( !class_exists( 'DM_KCS_KB' )){
             }
         }
 
+        /**
+         * Safe, standard WordPress Template Loader.
+         * Checks if the active theme provides single-dm-kcs-kb.php before forcing the fallback.
+         */
         public function load_custom_single_template( $tpl ){
-            return is_singular( 'dm-kcs-kb' ) ? DM_KCS_KB_PATH . 'views/templates/single-dm-kcs-kb.php' : $tpl;
+            if ( is_singular( 'dm-kcs-kb' ) ) {
+                $theme_template = locate_template( array( 'single-dm-kcs-kb.php' ) );
+                if ( ! empty( $theme_template ) ) {
+                    return $theme_template;
+                }
+                return DM_KCS_KB_PATH . 'views/templates/single-dm-kcs-kb.php';
+            }
+            return $tpl;
         }
 
+        /**
+         * Safe, standard WordPress Archive Template Loader.
+         * Checks if the active theme provides archive-dm-kcs-kb.php before forcing the fallback.
+         */
         public function load_custom_archive_template( $tpl ){
-            return ( is_post_type_archive( 'dm-kcs-kb' ) || is_tax( 'dm-kcs-kb-categories' ) ) ? DM_KCS_KB_PATH . 'views/templates/archive-dm-kcs-kb.php' : $tpl;
+            if ( is_post_type_archive( 'dm-kcs-kb' ) || is_tax( 'dm-kcs-kb-categories' ) ) {
+                $theme_template = locate_template( array( 'archive-dm-kcs-kb.php' ) );
+                if ( ! empty( $theme_template ) ) {
+                    return $theme_template;
+                }
+                return DM_KCS_KB_PATH . 'views/templates/archive-dm-kcs-kb.php';
+            }
+            return $tpl;
         }
 
         public static function activate(){
@@ -173,7 +203,6 @@ if( !class_exists( 'DM_KCS_KB' )){
             $cpt->create_post_type();
             $cpt->create_taxonomy();
             flush_rewrite_rules();
-            // ... [Pages and Roles logic remains same as previous version]
         }
 
         public static function deactivate(){
