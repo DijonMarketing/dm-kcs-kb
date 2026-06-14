@@ -143,13 +143,20 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                     'dm_kcs_kb_environment' => $scrubbed_environment,
                     'dm_kcs_kb_cause'       => $scrubbed_cause,
                     'dm_kcs_kb_resolution'  => $scrubbed_resolution,
-                    'dm_kcs_kb_keywords'    => $clean_keywords,
+                    '_edit_last'            => get_current_user_id(), // Track the editor ID natively for the frontend forms
                 )
             );
 
             $result = wp_update_post( $updated_post );
             if ( ! is_wp_error( $result ) ) {
                 $success = true;
+
+                // Sync taxonomies
+                $parsed_categories = array_map( 'trim', explode( ',', $categories ) );
+                wp_set_object_terms( $post_id, $parsed_categories, 'dm-kcs-kb-categories' );
+
+                $parsed_keywords = array_map( 'trim', explode( ',', $clean_keywords ) );
+                wp_set_object_terms( $post_id, $parsed_keywords, 'dm-kcs-kb-tags' );
             } else {
                 $errors[] = $result->get_error_message();
             }
@@ -157,21 +164,24 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
     }
 }
 
-$term_list        = get_the_term_list( $post_id, 'dm-kcs-kb-categories', '', ', ' );
+$category_list    = get_the_term_list( $post_id, 'dm-kcs-kb-categories', '', ', ' );
+$keyword_list     = get_the_term_list( $post_id, 'dm-kcs-kb-tags', '', ', ' );
+
 $curr_title       = isset( $_POST['dm_kcs_kb_title'] ) ? wp_unslash( $_POST['dm_kcs_kb_title'] ) : get_the_title( $post_id );
 $curr_issue       = isset( $_POST['dm_kcs_kb_issue'] ) ? wp_unslash( $_POST['dm_kcs_kb_issue'] ) : get_post_meta( $post_id, 'dm_kcs_kb_issue', true );
 $curr_environment = isset( $_POST['dm_kcs_kb_environment'] ) ? wp_unslash( $_POST['dm_kcs_kb_environment'] ) : get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
 $curr_cause       = isset( $_POST['dm_kcs_kb_cause'] ) ? wp_unslash( $_POST['dm_kcs_kb_cause'] ) : get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
 $curr_resolution  = isset( $_POST['dm_kcs_kb_resolution'] ) ? wp_unslash( $_POST['dm_kcs_kb_resolution'] ) : get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
-$curr_keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : get_post_meta( $post_id, 'dm_kcs_kb_keywords', true );
-$curr_categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : ( ( $term_list && ! is_wp_error( $term_list ) ) ? strip_tags( $term_list ) : '' );
 
-// Fetch all existing categories for autocomplete
-$all_categories = get_terms( array(
-    'taxonomy'   => 'dm-kcs-kb-categories',
-    'hide_empty' => false,
-) );
+$curr_categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : ( ( $category_list && ! is_wp_error( $category_list ) ) ? strip_tags( $category_list ) : '' );
+$curr_keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : ( ( $keyword_list && ! is_wp_error( $keyword_list ) ) ? strip_tags( $keyword_list ) : '' );
+
+// Fetch all existing categories & keywords for autocomplete lists
+$all_categories = get_terms( array( 'taxonomy' => 'dm-kcs-kb-categories', 'hide_empty' => false ) );
 $category_names = ! is_wp_error( $all_categories ) ? wp_list_pluck( $all_categories, 'name' ) : array();
+
+$all_keywords   = get_terms( array( 'taxonomy' => 'dm-kcs-kb-tags', 'hide_empty' => false ) );
+$keyword_names  = ! is_wp_error( $all_keywords ) ? wp_list_pluck( $all_keywords, 'name' ) : array();
 
 /**
  * Configure restricted editor settings to scrub external formatting
@@ -243,12 +253,16 @@ $restricted_editor_settings = array(
 
         <div class="kcs-form-field">
             <label for="dm_kcs_kb_keywords"><?php echo esc_html( $keywords_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
-            <input
-                type="text"
+            <input 
+                type="text" 
                 name="dm_kcs_kb_keywords" 
                 id="dm_kcs_kb_keywords" 
-                value="<?php echo esc_attr( $curr_keywords ); ?>"
+                value="<?php echo esc_attr( $curr_keywords ); ?>" 
+                placeholder="<?php esc_attr_e( 'Enter search keywords separated by commas...', 'dm-kcs-kb' ); ?>"
+                data-available-tags="<?php echo esc_attr( wp_json_encode( $keyword_names ) ); ?>"
+                <?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo 'required'; ?>
             />
+            <p class="description" style="font-size: 12px; color: #718096; margin-top: 4px;"><?php esc_html_e( 'Keywords are used to adjust searchable terms for this article but are never seen by the end user.', 'dm-kcs-kb' ); ?></p>
         </div>
 
         <div class="kcs-form-field">
@@ -280,32 +294,32 @@ jQuery(document).ready(function($) {
     function split(val) { return val.split(/,\s*/); }
     function extractLast(term) { return split(term).pop(); }
 
-    const $catInput = $('#dm_kcs_kb_categories');
-    const availableTags = $catInput.data('available-tags') || [];
-
-    if (availableTags.length && $.ui && $.ui.autocomplete) {
-        $catInput.on("keydown", function(event) {
-            if (event.keyCode === $.ui.keyCode.TAB && $(this).autocomplete("instance").menu.active) {
-                event.preventDefault();
-            }
-        }).autocomplete({
-            minLength: 0,
-            source: function(request, response) {
-                response($.ui.autocomplete.filter(availableTags, extractLast(request.term)));
-            },
-            focus: function() { return false; },
-            select: function(event, ui) {
-                var terms = split(this.value);
-                // remove the current input
-                terms.pop();
-                // add the selected item
-                terms.push(ui.item.value);
-                // add placeholder to get the comma-and-space at the end
-                terms.push("");
-                this.value = terms.join(", ");
-                return false;
-            }
-        });
+    function setupAutocomplete($input) {
+        const availableTags = $input.data('available-tags') || [];
+        if (availableTags.length && $.ui && $.ui.autocomplete) {
+            $input.on("keydown", function(event) {
+                if (event.keyCode === $.ui.keyCode.TAB && $(this).autocomplete("instance").menu.active) {
+                    event.preventDefault();
+                }
+            }).autocomplete({
+                minLength: 0,
+                source: function(request, response) {
+                    response($.ui.autocomplete.filter(availableTags, extractLast(request.term)));
+                },
+                focus: function() { return false; },
+                select: function(event, ui) {
+                    var terms = split(this.value);
+                    terms.pop();
+                    terms.push(ui.item.value);
+                    terms.push("");
+                    this.value = terms.join(", ");
+                    return false;
+                }
+            });
+        }
     }
+
+    setupAutocomplete($('#dm_kcs_kb_categories'));
+    setupAutocomplete($('#dm_kcs_kb_keywords'));
 });
 </script>

@@ -109,10 +109,17 @@ while ( have_posts() ) :
                                 if ( $show_edit_date || $show_editor ) {
                                     $edit = __( 'Last edited', 'dm-kcs-kb' );
                                     if ( $show_edit_date ) $edit .= ' ' . __( 'on', 'dm-kcs-kb' ) . ' ' . get_the_modified_date();
-                                    if ( $show_editor ) $edit .= ' ' . __( 'by', 'dm-kcs-kb' ) . ' &bull; ' . get_the_modified_author();
+                                    if ( $show_editor ) {
+                                        $modified_author = get_the_modified_author();
+                                        if ( ! $modified_author ) {
+                                            $modified_author = get_the_author();
+                                        }
+                                        $edit .= ' ' . __( 'by', 'dm-kcs-kb' ) . ' &bull; ' . esc_html( $modified_author );
+                                    }
                                     $meta_parts[] = $edit;
                                 }
 
+                                // Context-aware editing interface trigger
                                 if ( current_user_can( 'edit_post', $post_id ) ) {
                                     $meta_parts[] = sprintf(
                                         '<a href="%s" class="kcs-edit-link">%s</a>',

@@ -65,6 +65,23 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                     'show_admin_column' => true
                 )
             );
+
+            // Non-hierarchical Keywords (Tag behavior)
+            register_taxonomy(
+                'dm-kcs-kb-tags',
+                'dm-kcs-kb',
+                array(
+                    'labels' => array(
+                        'name'  => esc_html__( 'Keywords', 'dm-kcs-kb' ),
+                        'singular_name' => esc_html__( 'Keyword', 'dm-kcs-kb' ),
+                    ),
+                    'hierarchical' => false,
+                    'show_in_rest' => true,
+                    'public'    => true,
+                    'show_admin_column' => true,
+                    'rewrite'   => array( 'slug' => 'keywords' ),
+                )
+            );
         }
 
         public function add_cpt_author( $query ) {
@@ -144,8 +161,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'dm_kcs_kb_issue',
                 'dm_kcs_kb_environment',
                 'dm_kcs_kb_cause',
-                'dm_kcs_kb_resolution',
-                'dm_kcs_kb_keywords'
+                'dm_kcs_kb_resolution'
             );
 
             /**
@@ -173,22 +189,35 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
 
             foreach ( $meta_fields as $field ) {
                 if ( isset( $_POST[ $field ] ) ) {
-                    if ( $field === 'dm_kcs_kb_keywords' ) {
-                        // Keywords are strictly plain-text tags
-                        $raw_keywords = wp_unslash( $_POST[ $field ] );
-                        $stripped_tags = wp_strip_all_tags( $raw_keywords );
-                        $only_words_and_separators = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $stripped_tags );
-                        $clean_keywords = sanitize_text_field( $only_words_and_separators );
-                        
-                        update_post_meta( $post_id, $field, $clean_keywords );
-                        $saved_values['keywords'] = $clean_keywords;
-                    } else {
-                        $scrubbed_val = wp_kses( wp_unslash( $_POST[ $field ] ), $kcs_strict_html );
-                        update_post_meta( $post_id, $field, $scrubbed_val );
-                        
-                        $field_key = str_replace( 'dm_kcs_kb_', '', $field );
-                        $saved_values[ $field_key ] = $scrubbed_val;
-                    }
+                    $scrubbed_val = wp_kses( wp_unslash( $_POST[ $field ] ), $kcs_strict_html );
+                    update_post_meta( $post_id, $field, $scrubbed_val );
+                    
+                    $field_key = str_replace( 'dm_kcs_kb_', '', $field );
+                    $saved_values[ $field_key ] = $scrubbed_val;
+                }
+            }
+
+            // Log the last modifying user's ID to keep standard edit trackers synchronized
+            update_post_meta( $post_id, '_edit_last', get_current_user_id() );
+
+            // Handle keywords tag taxonomy parsing and terms syncing
+            $keywords_string = '';
+            if ( isset( $_POST['dm_kcs_kb_keywords'] ) ) {
+                $raw_keywords = wp_unslash( $_POST['dm_kcs_kb_keywords'] );
+                $stripped_tags = wp_strip_all_tags( $raw_keywords );
+                // Strip everything except letters, numbers, spaces, commas, hyphens, underscores
+                $only_words_and_separators = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $stripped_tags );
+                $clean_keywords = sanitize_text_field( $only_words_and_separators );
+                
+                $keywords_array = array_map( 'trim', explode( ',', $clean_keywords ) );
+                $keywords_array = array_filter( $keywords_array ); // remove empty tags
+                
+                wp_set_object_terms( $post_id, $keywords_array, 'dm-kcs-kb-tags' );
+                $keywords_string = implode( ', ', $keywords_array );
+            } else {
+                $terms = get_the_terms( $post_id, 'dm-kcs-kb-tags' );
+                if ( $terms && ! is_wp_error( $terms ) ) {
+                    $keywords_string = implode( ', ', wp_list_pluck( $terms, 'name' ) );
                 }
             }
 
@@ -197,10 +226,9 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             $environment_val = isset( $saved_values['environment'] ) ? $saved_values['environment'] : get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
             $cause_val       = isset( $saved_values['cause'] ) ? $saved_values['cause'] : get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
             $resolution_val  = isset( $saved_values['resolution'] ) ? $saved_values['resolution'] : get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
-            $keywords_val    = isset( $saved_values['keywords'] ) ? $saved_values['keywords'] : get_post_meta( $post_id, 'dm_kcs_kb_keywords', true );
-
+            
             // Automatically compile content mapping blocks to allow native WordPress database indexing
-            $compiled_content = self::compile_searchable_post_content( $issue_val, $environment_val, $cause_val, $resolution_val, $keywords_val );
+            $compiled_content = self::compile_searchable_post_content( $issue_val, $environment_val, $cause_val, $resolution_val, $keywords_string );
 
             self::$saving_compiled_content = true;
             wp_update_post( array(

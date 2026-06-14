@@ -77,8 +77,7 @@ if( !class_exists( 'DM_KCS_KB' )){
                 'dm_kcs_kb_issue', 
                 'dm_kcs_kb_environment', 
                 'dm_kcs_kb_cause', 
-                'dm_kcs_kb_resolution', 
-                'dm_kcs_kb_keywords'
+                'dm_kcs_kb_resolution'
             );
             foreach ( $meta_keys as $key ) {
                 register_post_meta( 'dm-kcs-kb', $key, array(
@@ -132,6 +131,15 @@ if( !class_exists( 'DM_KCS_KB' )){
                 esc_html__( 'Categories', 'dm-kcs-kb' ),
                 'manage_categories',
                 'edit-tags.php?taxonomy=dm-kcs-kb-categories&post_type=dm-kcs-kb'
+            );
+
+            // Submenu: Keywords (Tag-like custom taxonomy)
+            add_submenu_page(
+                'dm_kcs_kb_admin',
+                esc_html__( 'Keywords', 'dm-kcs-kb' ),
+                esc_html__( 'Keywords', 'dm-kcs-kb' ),
+                'manage_categories',
+                'edit-tags.php?taxonomy=dm-kcs-kb-tags&post_type=dm-kcs-kb'
             );
 
             // Submenu: Settings (Duplicates top level for clarity)

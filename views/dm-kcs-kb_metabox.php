@@ -4,7 +4,11 @@
     $environment = get_post_meta( $post->ID, 'dm_kcs_kb_environment', true );
     $cause       = get_post_meta( $post->ID, 'dm_kcs_kb_cause', true );
     $resolution  = get_post_meta( $post->ID, 'dm_kcs_kb_resolution', true );
-    $keywords    = get_post_meta( $post->ID, 'dm_kcs_kb_keywords', true);
+
+    // Retrieve terms from keywords tags taxonomy
+    $keywords_terms = get_the_terms( $post->ID, 'dm-kcs-kb-tags' );
+    $keywords       = ( $keywords_terms && ! is_wp_error( $keywords_terms ) ) ? implode( ', ', wp_list_pluck( $keywords_terms, 'name' ) ) : '';
+
 
     // Fetch plugin settings to use custom labels
     $options = get_option( 'dm_kcs_kb_options', array() );
@@ -117,7 +121,6 @@
         <th>
             <label for="dm_kcs_kb_keywords">
                 <?php echo esc_html( $keywords_label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                
             </label>
         </th>
         <td>
@@ -127,9 +130,8 @@
                 name="dm_kcs_kb_keywords"
                 id="dm_kcs_kb_keywords"
                 class="kcs-keywords large-text"
-                placeholder="<?php esc_attr_e( 'Enter search keywords separated by commas...', 'dm-kcs-kb' ); ?>"
             ><?php echo esc_textarea( $keywords ); ?></textarea>
-            <p class="description"><?php esc_html_e( 'These terms are used strictly for search indexing and will not be displayed on the public frontend page.', 'dm-kcs-kb' ); ?></p>
+            <p class="description"><?php esc_html_e( 'These terms are managed natively as a tag taxonomy to organize search indices cleanly.', 'dm-kcs-kb' ); ?></p>
         </td>
     </tr>
 </table>

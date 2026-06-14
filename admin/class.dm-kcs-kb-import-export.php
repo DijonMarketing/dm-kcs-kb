@@ -89,11 +89,18 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
             ) );
 
             foreach ( $articles as $article ) {
-                // Get taxonomy terms
+                // Get taxonomy terms (Categories)
                 $categories_list = '';
-                $terms = get_the_terms( $article->ID, 'dm-kcs-kb-categories' );
-                if ( $terms && ! is_wp_error( $terms ) ) {
-                    $categories_list = implode( ', ', wp_list_pluck( $terms, 'name' ) );
+                $cat_terms = get_the_terms( $article->ID, 'dm-kcs-kb-categories' );
+                if ( $cat_terms && ! is_wp_error( $cat_terms ) ) {
+                    $categories_list = implode( ', ', wp_list_pluck( $cat_terms, 'name' ) );
+                }
+
+                // Get taxonomy terms (Keywords)
+                $keywords_list = '';
+                $kw_terms = get_the_terms( $article->ID, 'dm-kcs-kb-tags' );
+                if ( $kw_terms && ! is_wp_error( $kw_terms ) ) {
+                    $keywords_list = implode( ', ', wp_list_pluck( $kw_terms, 'name' ) );
                 }
 
                 // Retrieve raw meta content
@@ -101,7 +108,6 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 $environment = get_post_meta( $article->ID, 'dm_kcs_kb_environment', true );
                 $cause       = get_post_meta( $article->ID, 'dm_kcs_kb_cause', true );
                 $resolution  = get_post_meta( $article->ID, 'dm_kcs_kb_resolution', true );
-                $keywords    = get_post_meta( $article->ID, 'dm_kcs_kb_keywords', true );
 
                 // Get author username
                 $author_name = get_the_author_meta( 'user_login', $article->post_author );
@@ -116,7 +122,7 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                     $environment,
                     $cause,
                     $resolution,
-                    $keywords,
+                    $keywords_list,
                     $article->post_status
                 ) );
             }
@@ -253,6 +259,7 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                     $imported_cause       = isset( $row['cause'] ) ? wp_kses( wp_unslash( $row['cause'] ), $strict_html ) : '';
                     $imported_resolution  = isset( $row['resolution'] ) ? wp_kses( wp_unslash( $row['resolution'] ), $strict_html ) : '';
                     
+                    // Filter keywords tags strings
                     $imported_keywords = '';
                     if ( isset( $row['keywords'] ) ) {
                         $raw_val = wp_unslash( $row['keywords'] );
@@ -278,6 +285,9 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                         $post_id = wp_update_post( $post_data );
                         if ( ! is_wp_error( $post_id ) ) {
                             $updated_count++;
+                            
+                            // Set the modifying user's ID during overwrite updates
+                            update_post_meta( $post_id, '_edit_last', $author_id );
                         }
                     } else {
                         // Apply author and creation date to new posts
@@ -290,10 +300,16 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                     }
 
                     if ( ! is_wp_error( $post_id ) ) {
-                        // 5. Populate custom categories (Taxonomy)
+                        // 5. Populate Categories (Taxonomy)
                         if ( ! empty( $row['categories'] ) ) {
                             $categories = array_map( 'trim', explode( ',', $row['categories'] ) );
                             wp_set_object_terms( $post_id, $categories, 'dm-kcs-kb-categories' );
+                        }
+
+                        // 6. Populate Keywords (Tag Taxonomy)
+                        if ( ! empty( $imported_keywords ) ) {
+                            $keywords_arr = array_map( 'trim', explode( ',', $imported_keywords ) );
+                            wp_set_object_terms( $post_id, $keywords_arr, 'dm-kcs-kb-tags' );
                         }
 
                         // 6. Populate Metadata with Strict HTML Scrubbing
@@ -301,7 +317,6 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                         update_post_meta( $post_id, 'dm_kcs_kb_environment', $imported_environment );
                         update_post_meta( $post_id, 'dm_kcs_kb_cause', $imported_cause );
                         update_post_meta( $post_id, 'dm_kcs_kb_resolution', $imported_resolution );
-                        update_post_meta( $post_id, 'dm_kcs_kb_keywords', $imported_keywords );
                     }
                 }
 

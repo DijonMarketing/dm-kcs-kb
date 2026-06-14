@@ -87,6 +87,25 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         if ( ! empty( $options['dm_kcs_kb_resolution_required'] ) ) $check_length( $resolution, $resolution_label );
 
         if ( $hasError === false ) {
+            // Enforce safe word-only filters for front-end keywords
+            $clean_keywords = wp_strip_all_tags( $keywords );
+            $clean_keywords = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $clean_keywords );
+            $clean_keywords = sanitize_text_field( $clean_keywords );
+
+            $scrubbed_issue       = wp_kses( $issue, $kcs_strict_html );
+            $scrubbed_environment = wp_kses( $environment, $kcs_strict_html );
+            $scrubbed_cause       = wp_kses( $cause, $kcs_strict_html );
+            $scrubbed_resolution  = wp_kses( $resolution, $kcs_strict_html );
+
+            // Dynamically construct the index compilation
+            $compiled_content = DM_KCS_KB_Post_Type::compile_searchable_post_content(
+                $scrubbed_issue,
+                $scrubbed_environment,
+                $scrubbed_cause,
+                $scrubbed_resolution,
+                $clean_keywords
+            );
+
             $post_info = array(
                 'post_type'    => 'dm-kcs-kb',
                 'post_title'   => sanitize_text_field( $title ),
@@ -95,11 +114,10 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                 ),
                 'meta_input'   => array(
                     // Scrub HTML strictly on save using the custom whitelist
-                    'dm_kcs_kb_issue'       => wp_kses( $issue, $kcs_strict_html ),
-                    'dm_kcs_kb_environment' => wp_kses( $environment, $kcs_strict_html ),
-                    'dm_kcs_kb_cause'       => wp_kses( $cause, $kcs_strict_html ),
-                    'dm_kcs_kb_resolution'  => wp_kses( $resolution, $kcs_strict_html ),
-                    'dm_kcs_kb_keywords'    => wp_kses( $keywords, $kcs_strict_html)
+                    'dm_kcs_kb_issue'       => $scrubbed_issue,
+                    'dm_kcs_kb_environment' => $scrubbed_environment,
+                    'dm_kcs_kb_cause'       => $scrubbed_cause,
+                    'dm_kcs_kb_resolution'  => $scrubbed_resolution
                 ),
                 'post_status'  => 'pending'
             );
@@ -108,9 +126,20 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
 
             if ( ! is_wp_error( $post_id ) ) {
                 $success = true;
-                // Use the raw post ID for CRM linking consistency
                 $new_id = $post_id;
-                $title = $issue = $environment = $cause = $resolution = $keywords = $categories = '';
+
+                // Sync custom taxonomy terms
+                if ( ! empty( $categories ) ) {
+                    $parsed_categories = array_map( 'trim', explode( ',', $categories ) );
+                    wp_set_object_terms( $post_id, $parsed_categories, 'dm-kcs-kb-categories' );
+                }
+
+                if ( ! empty( $clean_keywords ) ) {
+                    $parsed_keywords = array_map( 'trim', explode( ',', $clean_keywords ) );
+                    wp_set_object_terms( $post_id, $parsed_keywords, 'dm-kcs-kb-tags' );
+                }
+
+                $title = $issue = $environment = $cause = $resolution = $categories = $keywords = '';
             } else {
                 $errors[] = esc_html__( 'An error occurred while saving the article.', 'dm-kcs-kb' );
             }
@@ -121,6 +150,10 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
 // Autocomplete Category Logic
 $all_categories = get_terms( array( 'taxonomy' => 'dm-kcs-kb-categories', 'hide_empty' => false ) );
 $category_names = ! is_wp_error( $all_categories ) ? wp_list_pluck( $all_categories, 'name' ) : array();
+
+// Autocomplete Keywords Logic
+$all_keywords = get_terms( array( 'taxonomy' => 'dm-kcs-kb-tags', 'hide_empty' => false ) );
+$keyword_names = ! is_wp_error( $all_keywords ) ? wp_list_pluck( $all_keywords, 'name' ) : array();
 
 /**
  * Configure restricted editor settings
@@ -197,12 +230,16 @@ $restricted_editor_settings = array(
 
         <div class="kcs-form-field">
             <label for="dm_kcs_kb_keywords"><?php echo esc_html( $keywords_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
-            <input
-                type="text"
+            <input 
+                type="text" 
                 name="dm_kcs_kb_keywords" 
                 id="dm_kcs_kb_keywords" 
-                value="<?php echo esc_attr( $keywords ); ?>"                
-            />            
+                value="<?php echo esc_attr( $keywords ); ?>" 
+                placeholder="<?php esc_attr_e( 'Enter search keywords separated by commas...', 'dm-kcs-kb' ); ?>"
+                data-available-tags="<?php echo esc_attr( wp_json_encode( $keyword_names ) ); ?>"
+                <?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo 'required'; ?>
+            />
+            <p class="description" style="font-size: 12px; color: #718096; margin-top: 4px;"><?php esc_html_e( 'Keywords are used to adjust searchable terms for this article but are never seen by the end user', 'dm-kcs-kb' ); ?></p>
         </div>
 
         <div class="kcs-form-field">
@@ -234,29 +271,32 @@ jQuery(document).ready(function($) {
     function split(val) { return val.split(/,\s*/); }
     function extractLast(term) { return split(term).pop(); }
 
-    const $catInput = $('#dm_kcs_kb_categories');
-    const availableTags = $catInput.data('available-tags') || [];
-
-    if (availableTags.length && $.ui && $.ui.autocomplete) {
-        $catInput.on("keydown", function(event) {
-            if (event.keyCode === $.ui.keyCode.TAB && $(this).autocomplete("instance").menu.active) {
-                event.preventDefault();
-            }
-        }).autocomplete({
-            minLength: 0,
-            source: function(request, response) {
-                response($.ui.autocomplete.filter(availableTags, extractLast(request.term)));
-            },
-            focus: function() { return false; },
-            select: function(event, ui) {
-                var terms = split(this.value);
-                terms.pop();
-                terms.push(ui.item.value);
-                terms.push("");
-                this.value = terms.join(", ");
-                return false;
-            }
-        });
+    function setupAutocomplete($input) {
+        const availableTags = $input.data('available-tags') || [];
+        if (availableTags.length && $.ui && $.ui.autocomplete) {
+            $input.on("keydown", function(event) {
+                if (event.keyCode === $.ui.keyCode.TAB && $(this).autocomplete("instance").menu.active) {
+                    event.preventDefault();
+                }
+            }).autocomplete({
+                minLength: 0,
+                source: function(request, response) {
+                    response($.ui.autocomplete.filter(availableTags, extractLast(request.term)));
+                },
+                focus: function() { return false; },
+                select: function(event, ui) {
+                    var terms = split(this.value);
+                    terms.pop();
+                    terms.push(ui.item.value);
+                    terms.push("");
+                    this.value = terms.join(", ");
+                    return false;
+                }
+            });
+        }
     }
+
+    setupAutocomplete($('#dm_kcs_kb_categories'));
+    setupAutocomplete($('#dm_kcs_kb_keywords'));
 });
 </script>
