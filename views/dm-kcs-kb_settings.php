@@ -46,7 +46,7 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                 </p>
                 
                 <p style="margin-top: 15px;">
-                    <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=dm_kcs_kb_admin&action=dm_kcs_kb_export' ), 'dm_kcs_kb_export_nonce' ) ); ?>" class="button button-primary button-large">
+                    <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'edit.php?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&action=dm_kcs_kb_export' ), 'dm_kcs_kb_export_nonce' ) ); ?>" class="button button-primary button-large">
                         <?php esc_html_e( 'Export to CSV', 'dm-kcs-kb' ); ?>
                     </a>
                 </p>
@@ -60,8 +60,8 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                 
                 <div style="background: #f0f0f1; padding: 12px 16px; margin: 15px 0; border-radius: 4px; border-left: 4px solid #135e96; font-size: 13px;">
                     <strong><?php esc_html_e( 'Required Header Order / Format:', 'dm-kcs-kb' ); ?></strong><br>
-                    <code>Article ID, Title, Author (Username), Date Created, Categories, Issue, Environment, Cause, Resolution, Status</code><br>
-                    <span style="display: block; margin-top: 5px; color: #666; font-size: 11px;">
+                        <code>Article ID, Title, Author (Username), Date Created, Categories, Issue, Environment, Cause, Resolution, Keywords, Status</code><br>
+                        <span style="display: block; margin-top: 5px; color: #666; font-size: 11px;">
                         <?php esc_html_e( 'Note: "Article ID" can be left blank for new entries, but must match an existing post ID to update active articles.', 'dm-kcs-kb' ); ?>
                     </span>
                 </div>
