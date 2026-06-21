@@ -12,6 +12,7 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
                 'description' => esc_html__( 'Displays related KCS articles based on shared categories and environment keyword matching.', 'dm-kcs-kb' )
             );
 
+            // Using modern parent::__construct fully compliant with PHP 8.x dynamic calls
             parent::__construct(
                 'dm-kcs-kb-widget', // Base ID
                 esc_html__( 'KCS Related Articles', 'dm-kcs-kb' ), // Name

@@ -25,6 +25,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                         'name'  => esc_html__( 'KCS Articles', 'dm-kcs-kb' ),
                         'singular_name' => esc_html__( 'KCS Article', 'dm-kcs-kb' ),
                     ),
+                    'public'    => true,
                     'capability_type' => 'article',
                     'map_meta_cap' => true,
                     'capabilities' => array(
@@ -42,8 +43,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                         'edit_private_posts'     => 'edit_private_articles',
                         'edit_published_posts'   => 'edit_published_articles',
                         'create_posts'           => 'edit_articles',
-                    ),
-                    'public'    => true,
+                    ),                    
                     'supports'  => array(
                         'title',
                         'editor',
@@ -60,7 +60,8 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                     'has_archive'   => true,
                     'exclude_from_search'   => false,
                     'publicly_queryable'    => true,
-                    'show_in_rest'  => true,
+                    'show_in_rest'  => true, // Essential for WP 7.0 DataViews and core REST routes
+                    'rest_base'     => 'kcs-articles',
                     'menu_icon' => 'dashicons-media-document',
                 )
             );
@@ -77,6 +78,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                     ),
                     'hierarchical' => false,
                     'show_in_rest' => true,
+                    'rest_base'    => 'kcs-categories',
                     'public'    => true,
                     'show_admin_column' => true
                 )
@@ -93,6 +95,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                     ),
                     'hierarchical' => false,
                     'show_in_rest' => true,
+                    'rest_base'    => 'kcs-keywords',
                     'public'    => true,
                     'show_admin_column' => true,
                     'rewrite'   => array( 'slug' => 'keywords' ),
