@@ -18,10 +18,10 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
     <?php settings_errors( 'dm_kcs_kb_import_messages' ); ?>
 
     <h2 class="nav-tab-wrapper">
-        <a href="?page=dm_kcs_kb_admin&tab=general_settings" class="nav-tab <?php echo $active_tab === 'general_settings' ? 'nav-tab-active' : ''; ?>">
+        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=general_settings" class="nav-tab <?php echo $active_tab === 'general_settings' ? 'nav-tab-active' : ''; ?>">
             <?php esc_html_e( 'General Settings', 'dm-kcs-kb' ); ?>
         </a>
-        <a href="?page=dm_kcs_kb_admin&tab=import_export" class="nav-tab <?php echo $active_tab === 'import_export' ? 'nav-tab-active' : ''; ?>">
+        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=import_export" class="nav-tab <?php echo $active_tab === 'import_export' ? 'nav-tab-active' : ''; ?>">
             <?php esc_html_e( 'CSV Import & Export', 'dm-kcs-kb' ); ?>
         </a>
     </h2>
@@ -66,7 +66,7 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                     </span>
                 </div>
 
-                <form action="<?php echo esc_url( admin_url( 'admin.php?page=dm_kcs_kb_admin&tab=import_export' ) ); ?>" method="post" enctype="multipart/form-data" style="margin-top: 20px;">
+                <form action="<?php echo esc_url( admin_url( 'edit.php?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=import_export' ) ); ?>" method="post" enctype="multipart/form-data" style="margin-top: 20px;">
                     <?php wp_nonce_field( 'dm_kcs_kb_import_action', 'dm_kcs_kb_import_nonce' ); ?>
                     
                     <table class="form-table" role="presentation" style="margin-top: 0;">

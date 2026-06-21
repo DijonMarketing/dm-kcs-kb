@@ -89,62 +89,65 @@ if( !class_exists( 'DM_KCS_KB' )){
             }
         }
 
-        /**
+                /**
          * Updated Menu Logic:
-         * Standardizes the sub-menu so you can see all articles, add new ones,
-         * and manage categories directly under the KCS Articles parent.
+         * Restructured to mount submenus under the native KCS Article List parent to avoid access conflicts.
+         * Leverages specific custom KCS capabilities to govern admin-side access.
          */
         public function add_menu(){
-            // The Main Top Level Menu (Points to Settings by default)
+            // The Main Parent Menu points natively to the Article list, accessible by any user role with 'edit_articles'
             add_menu_page( 
                 esc_html__( 'KCS Articles', 'dm-kcs-kb' ), 
                 esc_html__( 'KCS Articles', 'dm-kcs-kb' ), 
-                'edit_posts', // Capability
-                'dm_kcs_kb_admin', // Menu Slug
-                array( $this, 'dm_kcs_kb_settings_page' ), 
+                'edit_articles',
+                'edit.php?post_type=dm-kcs-kb',
+                '', 
                 'dashicons-media-document', 
                 5 
             );
 
-            // Submenu: View All Articles (Native WordPress List)
+            // Submenu: View All Articles (Duplicates parent slug for standard interface styling)
             add_submenu_page(
-                'dm_kcs_kb_admin',
+                'edit.php?post_type=dm-kcs-kb',
                 esc_html__( 'All Articles', 'dm-kcs-kb' ),
                 esc_html__( 'All Articles', 'dm-kcs-kb' ),
-                'edit_posts',
+                'edit_articles',
                 'edit.php?post_type=dm-kcs-kb'
             );
 
-            // Submenu: Add New (Admin Editor)
+            // Submenu: Add New (Dynamically resolved to point to the high-fidelity frontend form!)
+            $submit_page = get_page_by_path( 'submit-article' );
+            $submit_url  = $submit_page ? get_permalink( $submit_page->ID ) : home_url( '/submit-article/' );
+
             add_submenu_page(
-                'dm_kcs_kb_admin',
+                'edit.php?post_type=dm-kcs-kb',
                 esc_html__( 'Add New Article', 'dm-kcs-kb' ),
                 esc_html__( 'Add New Article', 'dm-kcs-kb' ),
-                'edit_posts',
-                'post-new.php?post_type=dm-kcs-kb'
+                'edit_articles',
+                esc_url( $submit_url )
             );
 
             // Submenu: Categories
             add_submenu_page(
-                'dm_kcs_kb_admin',
+                'edit.php?post_type=dm-kcs-kb',
                 esc_html__( 'Categories', 'dm-kcs-kb' ),
                 esc_html__( 'Categories', 'dm-kcs-kb' ),
-                'manage_categories',
+                'edit_articles',
                 'edit-tags.php?taxonomy=dm-kcs-kb-categories&post_type=dm-kcs-kb'
             );
 
-            // Submenu: Keywords (Tag-like custom taxonomy)
+            // Submenu: Keywords (Tag taxonomy)
             add_submenu_page(
-                'dm_kcs_kb_admin',
+                'edit.php?post_type=dm-kcs-kb',
                 esc_html__( 'Keywords', 'dm-kcs-kb' ),
                 esc_html__( 'Keywords', 'dm-kcs-kb' ),
-                'manage_categories',
+                'edit_articles',
                 'edit-tags.php?taxonomy=dm-kcs-kb-tags&post_type=dm-kcs-kb'
             );
 
-            // Submenu: Settings (Duplicates top level for clarity)
+            // Submenu: Settings (Restricted exclusively to administrators via manage_options)
             add_submenu_page(
-                'dm_kcs_kb_admin',
+                'edit.php?post_type=dm-kcs-kb',
                 esc_html__( 'Settings', 'dm-kcs-kb' ),
                 esc_html__( 'Settings', 'dm-kcs-kb' ),
                 'manage_options',
@@ -210,6 +213,9 @@ if( !class_exists( 'DM_KCS_KB' )){
             $cpt = new DM_KCS_KB_Post_Type();
             $cpt->create_post_type();
             $cpt->create_taxonomy();
+            
+            DM_KCS_KB_Post_Type::register_kcs_roles();
+            
             flush_rewrite_rules();
         }
 
@@ -221,6 +227,9 @@ if( !class_exists( 'DM_KCS_KB' )){
             global $wpdb;
             $wpdb->query( "DELETE FROM $wpdb->posts WHERE post_type = 'dm-kcs-kb'" );
             $wpdb->query( "DELETE FROM $wpdb->posts WHERE post_type = 'page' AND post_name IN ('submit-article', 'edit-article')" );
+            
+            require_once( plugin_dir_path( __FILE__ ) . 'post-types/class.dm-kcs-kb-cpt.php' );
+            DM_KCS_KB_Post_Type::remove_kcs_roles();
         }
     }
 }

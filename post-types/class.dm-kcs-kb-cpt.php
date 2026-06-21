@@ -27,6 +27,22 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                     ),
                     'capability_type' => 'article',
                     'map_meta_cap' => true,
+                    'capabilities' => array(
+                        'edit_post'              => 'edit_article',
+                        'read_post'              => 'read_article',
+                        'delete_post'            => 'delete_article',
+                        'edit_posts'             => 'edit_articles',
+                        'edit_others_posts'      => 'edit_others_articles',
+                        'publish_posts'          => 'publish_articles',
+                        'read_private_posts'     => 'read_private_articles',
+                        'delete_posts'           => 'delete_articles',
+                        'delete_private_posts'   => 'delete_private_articles',
+                        'delete_published_posts' => 'delete_published_articles',
+                        'delete_others_posts'    => 'delete_others_articles',
+                        'edit_private_posts'     => 'edit_private_articles',
+                        'edit_published_posts'   => 'edit_published_articles',
+                        'create_posts'           => 'edit_articles',
+                    ),
                     'public'    => true,
                     'supports'  => array(
                         'title',
@@ -99,6 +115,81 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'normal',
                 'high'
             );
+        }
+
+        /**
+         * Registers the hierarchical KCS User Roles and assigns exact KCS Custom Capabilities.
+         */
+        public static function register_kcs_roles() {
+            // 1. KCS Contributor: Add/Create and edit draft articles only. Cannot edit others' work, cannot publish.
+            add_role( 'kcs_contributor', __( 'KCS Contributor', 'dm-kcs-kb' ), array(
+                'read'                   => true,
+                'edit_articles'          => true,
+                'edit_published_articles'=> true,
+                'delete_articles'        => true,
+            ) );
+
+            // 2. KCS Editor: Contributor + edit other authors' existing articles. Cannot publish.
+            add_role( 'kcs_editor', __( 'KCS Editor', 'dm-kcs-kb' ), array(
+                'read'                   => true,
+                'edit_articles'          => true,
+                'edit_others_articles'   => true,
+                'edit_published_articles'=> true,
+                'delete_articles'        => true,
+                'delete_published_articles' => true,
+            ) );
+
+            // 3. KCS Coach: Editor + publish pending/submitted articles.
+            add_role( 'kcs_coach', __( 'KCS Coach', 'dm-kcs-kb' ), array(
+                'read'                   => true,
+                'edit_articles'          => true,
+                'edit_others_articles'   => true,
+                'edit_published_articles'=> true,
+                'publish_articles'       => true,
+                'delete_articles'        => true,
+                'delete_published_articles' => true,
+            ) );
+
+            // 4. KCS Admin: Full administrative privileges over articles and system settings.
+            add_role( 'kcs_admin', __( 'KCS Admin', 'dm-kcs-kb' ), array(
+                'read'                      => true,
+                'edit_articles'             => true,
+                'edit_others_articles'      => true,
+                'edit_published_articles'   => true,
+                'publish_articles'          => true,
+                'delete_articles'           => true,
+                'delete_published_articles' => true,
+                'delete_others_articles'    => true,
+                'manage_options'            => true,
+                'edit_private_articles'     => true,
+                'read_private_articles'     => true,
+                'delete_private_articles'   => true,
+            ) );
+
+            // Dynamically inject the KCS capabilities into the native WordPress Administrator role
+            $admin_role = get_role( 'administrator' );
+            if ( $admin_role ) {
+                $admin_role->add_cap( 'edit_articles' );
+                $admin_role->add_cap( 'edit_others_articles' );
+                $admin_role->add_cap( 'edit_published_articles' );
+                $admin_role->add_cap( 'publish_articles' );
+                $admin_role->add_cap( 'delete_articles' );
+                $admin_role->add_cap( 'delete_published_articles' );
+                $admin_role->add_cap( 'delete_others_articles' );
+                $admin_role->add_cap( 'edit_private_articles' );
+                $admin_role->add_cap( 'read_private_articles' );
+                $admin_role->add_cap( 'delete_private_articles' );
+            }
+        }
+
+        /**
+         * Cleans up custom KCS roles from the database upon plugin uninstallation.
+         */
+        public static function remove_kcs_roles() {
+            remove_role( 'kcs_contributor' );
+            remove_role( 'kcs_editor' );
+            remove_role( 'kcs_coach' );
+            remove_role( 'kcs_admin' );
         }
 
         public function add_inner_meta_boxes( $post ){

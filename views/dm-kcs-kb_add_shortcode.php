@@ -9,9 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-// Prevent non-logged in users from seeing the form
-if ( ! is_user_logged_in() ) {
-    echo '<p>' . esc_html__( 'You must be logged in to submit an article.', 'dm-kcs-kb' ) . '</p>';
+// Prevent non-contributors from seeing or executing the submission form
+if ( ! current_user_can( 'edit_articles' ) ) {
+    echo '<p>' . esc_html__( 'You do not have permission to submit an article.', 'dm-kcs-kb' ) . '</p>';
     return;
 }
 
