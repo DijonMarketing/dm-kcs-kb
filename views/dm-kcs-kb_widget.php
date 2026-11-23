@@ -1,14 +1,9 @@
 <?php
-/**
- * Clean rendering view for KCS Related Articles Widget.
- * The $articles WP_Query and $image toggle are securely passed from the Widget Class.
- */
-
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-if ( isset( $articles ) && $articles->have_posts() ) :
+if ( isset( $articles ) && $articles instanceof WP_Query && $articles->have_posts() ) :
     ?>
     <ul class="dm-kcs-kb-widget-list">
         <?php
@@ -29,14 +24,8 @@ if ( isset( $articles ) && $articles->have_posts() ) :
             </li>
             <?php
         endwhile;
+        wp_reset_postdata();
         ?>
     </ul>
     <?php
 endif;
-?>
-
-<div class="dm-kcs-kb-widget-more" style="margin-top: 15px;">
-    <a href="<?php echo esc_url( get_post_type_archive_link( 'dm-kcs-kb' ) ); ?>">
-        <?php esc_html_e( 'Show More Articles', 'dm-kcs-kb' ); ?>
-    </a>
-</div>
