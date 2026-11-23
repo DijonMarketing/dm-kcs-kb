@@ -2,7 +2,8 @@
 
 if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
     class DM_KCS_KB_Post_Type{
-        // Static tracker flag preventing save recursion loops
+        
+        // Explicitly declare properties to comply with PHP 8.2/8.3/8.4 strict dynamic property rules
         private static $saving_compiled_content = false;
 
         public function __construct(){
@@ -16,6 +17,9 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
         }
 
         public function create_post_type(){
+            $options = get_option( 'dm_kcs_kb_options', array() );
+            $slug    = ! empty( $options['dm_kcs_kb_archive_slug'] ) ? sanitize_title( $options['dm_kcs_kb_archive_slug'] ) : 'articles';
+
             register_post_type(
                 'dm-kcs-kb',
                 array(
@@ -25,9 +29,9 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                         'name'  => esc_html__( 'KCS Articles', 'dm-kcs-kb' ),
                         'singular_name' => esc_html__( 'KCS Article', 'dm-kcs-kb' ),
                     ),
-                    'public'    => true,
+                    'public'          => true,
                     'capability_type' => 'article',
-                    'map_meta_cap' => true,
+                    'map_meta_cap'    => true,
                     'capabilities' => array(
                         'edit_post'              => 'edit_article',
                         'read_post'              => 'read_article',
@@ -43,14 +47,14 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                         'edit_private_posts'     => 'edit_private_articles',
                         'edit_published_posts'   => 'edit_published_articles',
                         'create_posts'           => 'edit_articles',
-                    ),                    
+                    ),
                     'supports'  => array(
                         'title',
                         'editor',
                         'author',
                         'thumbnail' 
                     ),
-                    'rewrite'   => array( 'slug' => 'articles' ),
+                    'rewrite'   => array( 'slug' => $slug ),
                     'hierarchical'  => false,
                     'show_ui'   => true,
                     'show_in_menu'  => false,
@@ -65,9 +69,16 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                     'menu_icon' => 'dashicons-media-document',
                 )
             );
+
+            // Flush rewrite rules automatically if the custom archive slug was recently updated
+            if ( get_option( 'dm_kcs_kb_flush_rewrite' ) ) {
+                flush_rewrite_rules();
+                delete_option( 'dm_kcs_kb_flush_rewrite' );
+            }
         }
 
         public function create_taxonomy(){
+            // Hierarchical Categories
             register_taxonomy(
                 'dm-kcs-kb-categories',
                 'dm-kcs-kb',
@@ -76,7 +87,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                         'name'  => esc_html__( 'KCS Article Categories', 'dm-kcs-kb' ),
                         'singular_name' => esc_html__( 'KCS Article Category', 'dm-kcs-kb' ),
                     ),
-                    'hierarchical' => false,
+                    'hierarchical' => true,
                     'show_in_rest' => true,
                     'rest_base'    => 'kcs-categories',
                     'public'    => true,
@@ -118,6 +129,10 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'normal',
                 'high'
             );
+        }
+
+        public function add_inner_meta_boxes( $post ){
+            require_once( DM_KCS_KB_PATH . 'views/dm-kcs-kb_metabox.php' );
         }
 
         /**
@@ -195,10 +210,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             remove_role( 'kcs_admin' );
         }
 
-        public function add_inner_meta_boxes( $post ){
-            require_once( DM_KCS_KB_PATH . 'views/dm-kcs-kb_metabox.php' );
-        }
-
         /**
          * Reusable Static Helper to Compile KCS Field Data into structured searchable Post Content.
          * Keywords are safely preserved inside HTML comments so they are indexed natively, but remain invisible.
@@ -228,11 +239,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             return $content;
         }
 
-        /**
-         * Enhanced Save Logic
-         * Implements strict HTML scrubbing to ensure that even admin-side edits
-         * follow the Knowledgebase's formatting standards.
-         */
         public static function save_post( $post_id, $post ){
             if( ! isset( $_POST['dm_kcs_kb_nonce'] ) || ! wp_verify_nonce( $_POST['dm_kcs_kb_nonce'], 'dm_kcs_kb_nonce' ) ){
                 return;
@@ -320,7 +326,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             $environment_val = isset( $saved_values['environment'] ) ? $saved_values['environment'] : get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
             $cause_val       = isset( $saved_values['cause'] ) ? $saved_values['cause'] : get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
             $resolution_val  = isset( $saved_values['resolution'] ) ? $saved_values['resolution'] : get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
-            
+
             // Automatically compile content mapping blocks to allow native WordPress database indexing
             $compiled_content = self::compile_searchable_post_content( $issue_val, $environment_val, $cause_val, $resolution_val, $keywords_string );
 

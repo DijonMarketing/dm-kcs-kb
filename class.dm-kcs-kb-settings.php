@@ -71,7 +71,7 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                         'issue',
                         'environment',
                         'cause',
-                        'resolution'
+                        'resolution',
                     ),
                     'label_for' => 'dm_kcs_kb_display_archive_field'
                 )
@@ -85,6 +85,17 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                 'dm_kcs_kb_display_section',
                 array(
                     'label_for' => 'dm_kcs_kb_excerpt_length'
+                )
+            );
+
+            add_settings_field(
+                'dm_kcs_kb_archive_slug',
+                esc_html__( 'Knowledgebase URL Slug', 'dm-kcs-kb' ),
+                array( $this, 'dm_kcs_kb_archive_slug_callback' ),
+                'dm_kcs_kb_page1',
+                'dm_kcs_kb_display_section',
+                array(
+                    'label_for' => 'dm_kcs_kb_archive_slug'
                 )
             );
 
@@ -188,6 +199,17 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
             );
 
             add_settings_field(
+                'dm_kcs_kb_keywords_required',
+                esc_html__( 'Keywords Required', 'dm-kcs-kb' ),
+                array( $this, 'dm_kcs_kb_keywords_required_callback' ),
+                'dm_kcs_kb_page1',
+                'dm_kcs_kb_article_section',
+                array(
+                    'label_for' => 'dm_kcs_kb_keywords_required'
+                )
+            );
+
+            add_settings_field(
                 'dm_kcs_kb_min_length',
                 esc_html__( 'Minimum Required Field Length', 'dm-kcs-kb' ),
                 array( $this, 'dm_kcs_kb_min_length_callback' ),
@@ -279,6 +301,22 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                 id="dm_kcs_kb_excerpt_length"
                 value="<?php echo esc_attr( $value ); ?>"
                 >
+            <?php
+        }
+
+        public function dm_kcs_kb_archive_slug_callback( $args ){
+            $value = ! empty( self::$options['dm_kcs_kb_archive_slug'] ) ? self::$options['dm_kcs_kb_archive_slug'] : 'articles';
+            ?>
+                <code><?php echo esc_url( home_url( '/' ) ); ?></code>
+                <input
+                    type="text"
+                    name="dm_kcs_kb_options[dm_kcs_kb_archive_slug]"
+                    id="dm_kcs_kb_archive_slug"
+                    value="<?php echo esc_attr( $value ); ?>"
+                    placeholder="articles"
+                />
+                <code>/</code>
+                <p class="description"><?php esc_html_e( 'Customize the URL directory where your Knowledgebase archive and articles appear (default: articles).', 'dm-kcs-kb' ); ?></p>
             <?php
         }
 
@@ -405,6 +443,20 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
             <?php
         }
 
+        public function dm_kcs_kb_keywords_required_callback( $args ){
+            $checked = isset( self::$options['dm_kcs_kb_keywords_required'] ) ? self::$options['dm_kcs_kb_keywords_required'] : 0;
+            ?>
+                <input
+                    type="checkbox"
+                    name="dm_kcs_kb_options[dm_kcs_kb_keywords_required]"
+                    id="dm_kcs_kb_keywords_required"
+                    value="1"
+                    <?php checked( 1, $checked, true ); ?>
+                />
+                <label for="dm_kcs_kb_keywords_required"><?php esc_html_e( 'Require Keywords before allowing publication?', 'dm-kcs-kb' ); ?></label>
+            <?php
+        }
+
         public function dm_kcs_kb_min_length_callback( $args ){
             $value = isset( self::$options['dm_kcs_kb_min_length'] ) ? self::$options['dm_kcs_kb_min_length'] : '10';
             ?>
@@ -428,7 +480,7 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                 'dm_kcs_kb_environment_label' => esc_html__( 'Environment', 'dm-kcs-kb' ),
                 'dm_kcs_kb_cause_label'       => esc_html__( 'Cause', 'dm-kcs-kb' ),
                 'dm_kcs_kb_resolution_label'  => esc_html__( 'Resolution', 'dm-kcs-kb' ),
-                'dm_kcs_kb_keywords_label'    => esc_html__( 'Keywords', 'dm-kcs-kb')
+                'dm_kcs_kb_keywords_label'    => esc_html__( 'Keywords', 'dm-kcs-kb' )
             );
 
             foreach ( $text_fields as $field_key => $default_label ) {
@@ -447,7 +499,8 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
                 'dm_kcs_kb_issue_required',
                 'dm_kcs_kb_environment_required',
                 'dm_kcs_kb_cause_required',
-                'dm_kcs_kb_resolution_required'
+                'dm_kcs_kb_resolution_required',
+                'dm_kcs_kb_keywords_required'
             );
 
             foreach ( $checkboxes as $checkbox_key ) {
@@ -459,6 +512,18 @@ if( ! class_exists( 'DM_KCS_KB_Settings' )){
 
             if ( isset( $input['dm_kcs_kb_display_archive_field'] ) ) {
                 $new_input['dm_kcs_kb_display_archive_field'] = sanitize_text_field( $input['dm_kcs_kb_display_archive_field'] );
+            }
+
+            // Sanitize and track changes to the Knowledgebase URL slug
+            $old_slug = ! empty( self::$options['dm_kcs_kb_archive_slug'] ) ? self::$options['dm_kcs_kb_archive_slug'] : 'articles';
+            $new_slug = ! empty( $input['dm_kcs_kb_archive_slug'] ) ? sanitize_title( $input['dm_kcs_kb_archive_slug'] ) : 'articles';
+            if ( empty( $new_slug ) ) {
+                $new_slug = 'articles';
+            }
+            $new_input['dm_kcs_kb_archive_slug'] = $new_slug;
+
+            if ( $old_slug !== $new_slug ) {
+                update_option( 'dm_kcs_kb_flush_rewrite', 1 );
             }
 
             return $new_input;

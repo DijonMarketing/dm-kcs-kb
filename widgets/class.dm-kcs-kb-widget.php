@@ -240,12 +240,15 @@ if ( ! class_exists( 'DM_KCS_KB_Incoming_Links_Widget' ) ) {
             $current_permalink = get_permalink( $current_id );
             $current_slug      = get_post_field( 'post_name', $current_id );
 
+            $options      = get_option( 'dm_kcs_kb_options', array() );
+            $archive_slug = ! empty( $options['dm_kcs_kb_archive_slug'] ) ? sanitize_title( $options['dm_kcs_kb_archive_slug'] ) : 'articles';
+
             global $wpdb;
 
             // Define clean keyword variants to match different link styles
             $search_patterns = array(
                 '%' . $wpdb->esc_like( $current_permalink ) . '%',                      // Absolute link
-                '%' . $wpdb->esc_like( '/articles/' . $current_slug ) . '%',            // Relative CPT link
+                '%' . $wpdb->esc_like( '/' . $archive_slug . '/' . $current_slug ) . '%', // Relative CPT link
                 '%' . $wpdb->esc_like( '?p=' . $current_id ) . '%',                     // Shortlink query parameter
                 '%' . $wpdb->esc_like( 'p=' . $current_id ) . '%',                      // Unescaped param (inside custom query structures)
             );
