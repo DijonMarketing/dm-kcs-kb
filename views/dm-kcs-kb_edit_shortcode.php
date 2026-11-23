@@ -1,7 +1,7 @@
 <?php
 /**
  * View for the [dm_kcs_kb_edit] shortcode.
- * Handles the logic for editing an article with Category Autocomplete
+ * Handles the logic for editing an article with Category & Keyword Autocomplete
  * and dynamic required field validation with minimum length checks.
  */
 
@@ -41,7 +41,7 @@ $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm
 $environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
 $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
 $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
-$keywords_label    = ! empty( $optoins['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb');
+$keywords_label    = ! empty( $options['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb' );
 $min_length        = isset( $options['dm_kcs_kb_min_length'] ) ? absint( $options['dm_kcs_kb_min_length'] ) : 10;
 
 /**
@@ -73,8 +73,8 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         $environment = isset( $_POST['dm_kcs_kb_environment'] ) ? wp_unslash( $_POST['dm_kcs_kb_environment'] ) : '';
         $cause       = isset( $_POST['dm_kcs_kb_cause'] ) ? wp_unslash( $_POST['dm_kcs_kb_cause'] ) : '';
         $resolution  = isset( $_POST['dm_kcs_kb_resolution'] ) ? wp_unslash( $_POST['dm_kcs_kb_resolution'] ) : '';
-        $keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : '';
         $categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : '';
+        $keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : '';
 
         // Validation logic based on settings
         if ( trim( $title ) === '' ) {
@@ -95,24 +95,14 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
             }
         };
 
-        if ( ! empty( $options['dm_kcs_kb_issue_required'] ) ) {
-            $check_length( $issue, $issue_label );
-        }
-
-        if ( ! empty( $options['dm_kcs_kb_environment_required'] ) ) {
-            $check_length( $environment, $environment_label );
-        }
-
-        if ( ! empty( $options['dm_kcs_kb_cause_required'] ) ) {
-            $check_length( $cause, $cause_label );
-        }
-
-        if ( ! empty( $options['dm_kcs_kb_resolution_required'] ) ) {
-            $check_length( $resolution, $resolution_label );
-        }
+        if ( ! empty( $options['dm_kcs_kb_issue_required'] ) ) $check_length( $issue, $issue_label );
+        if ( ! empty( $options['dm_kcs_kb_environment_required'] ) ) $check_length( $environment, $environment_label );
+        if ( ! empty( $options['dm_kcs_kb_cause_required'] ) ) $check_length( $cause, $cause_label );
+        if ( ! empty( $options['dm_kcs_kb_resolution_required'] ) ) $check_length( $resolution, $resolution_label );
+        if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) $check_length( $keywords, $keywords_label );
 
         if ( $hasError === false ) {
-            // Enforce safe word-only filters for front-end editing
+            // Filter keywords cleanly
             $clean_keywords = wp_strip_all_tags( $keywords );
             $clean_keywords = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $clean_keywords );
             $clean_keywords = sanitize_text_field( $clean_keywords );
@@ -131,13 +121,10 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
                 $clean_keywords
             );
 
-            // Apply wp_kses with our strict whitelist to strip all style/font attributes
             $updated_post = array(
                 'ID'           => $post_id,
                 'post_title'   => sanitize_text_field( $title ),
-                'tax_input'    => array(
-                    'dm-kcs-kb-categories' => sanitize_text_field( $categories )
-                ),
+                'post_content' => $compiled_content, // Map content natively for standard queries
                 'meta_input'   => array(
                     'dm_kcs_kb_issue'       => $scrubbed_issue,
                     'dm_kcs_kb_environment' => $scrubbed_environment,
@@ -175,6 +162,7 @@ $curr_resolution  = isset( $_POST['dm_kcs_kb_resolution'] ) ? wp_unslash( $_POST
 
 $curr_categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : ( ( $category_list && ! is_wp_error( $category_list ) ) ? strip_tags( $category_list ) : '' );
 $curr_keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : ( ( $keyword_list && ! is_wp_error( $keyword_list ) ) ? strip_tags( $keyword_list ) : '' );
+$is_flagged       = get_post_meta( $post_id, '_dm_kcs_kb_flagged', true ) === '1';
 
 // Fetch all existing categories & keywords for autocomplete lists
 $all_categories = get_terms( array( 'taxonomy' => 'dm-kcs-kb-categories', 'hide_empty' => false ) );
@@ -185,20 +173,25 @@ $keyword_names  = ! is_wp_error( $all_keywords ) ? wp_list_pluck( $all_keywords,
 
 /**
  * Configure restricted editor settings to scrub external formatting
- * and limit styling options to prevent "lime green Times New Roman" issues.
  */
 $restricted_editor_settings = array(
     'media_buttons' => false,
     'tinymce'       => array(
         'toolbar1'      => 'bold,italic,bullist,numlist,link,unlink,undo,redo,removeformat',
-        'toolbar2'      => '', // Ensure second row is hidden
-        'paste_as_text' => true, // Force plain text pasting to scrub Word formatting
+        'toolbar2'      => '',
+        'paste_as_text' => true,
     ),
     'quicktags'     => array( 'buttons' => 'strong,em,link,ul,ol,li,close' )
 );
 ?>
 
 <div class="dm-kcs-kb dm-kcs-kb-form-container">
+    <div class="kcs-flag-floating-wrapper">
+        <button type="button" id="dm-kcs-kb-flag-toggle" class="kcs-flag-toggle <?php echo $is_flagged ? 'is-flagged' : ''; ?>" data-post-id="<?php echo esc_attr( $post_id ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'dm_kcs_kb_flag_nonce' ) ); ?>" data-ajax-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" aria-pressed="<?php echo $is_flagged ? 'true' : 'false'; ?>" title="<?php esc_attr_e( 'Toggle KCS review flag for this article', 'dm-kcs-kb' ); ?>">
+            <svg class="kcs-flag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+            <span class="kcs-flag-label"><?php echo $is_flagged ? esc_html__( 'Flagged for Review', 'dm-kcs-kb' ) : esc_html__( 'Flag Article', 'dm-kcs-kb' ); ?></span>
+        </button>
+    </div>
     <h2><?php esc_html_e( 'Edit KCS Article', 'dm-kcs-kb' ); ?></h2>
     
     <?php if ( $success ) : ?>
@@ -252,6 +245,17 @@ $restricted_editor_settings = array(
         </div>
 
         <div class="kcs-form-field">
+            <label for="dm_kcs_kb_categories"><?php esc_html_e( 'Categories (Comma Separated)', 'dm-kcs-kb' ); ?></label>
+            <input 
+                type="text" 
+                name="dm_kcs_kb_categories" 
+                id="dm_kcs_kb_categories" 
+                value="<?php echo esc_attr( $curr_categories ); ?>" 
+                data-available-tags="<?php echo esc_attr( wp_json_encode( $category_names ) ); ?>"
+            />
+        </div>
+
+        <div class="kcs-form-field">
             <label for="dm_kcs_kb_keywords"><?php echo esc_html( $keywords_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
             <input 
                 type="text" 
@@ -262,18 +266,7 @@ $restricted_editor_settings = array(
                 data-available-tags="<?php echo esc_attr( wp_json_encode( $keyword_names ) ); ?>"
                 <?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo 'required'; ?>
             />
-            <p class="description" style="font-size: 12px; color: #718096; margin-top: 4px;"><?php esc_html_e( 'Keywords are used to adjust searchable terms for this article but are never seen by the end user.', 'dm-kcs-kb' ); ?></p>
-        </div>
-
-        <div class="kcs-form-field">
-            <label for="dm_kcs_kb_categories"><?php esc_html_e( 'Categories (Comma Separated)', 'dm-kcs-kb' ); ?></label>
-            <input 
-                type="text" 
-                name="dm_kcs_kb_categories" 
-                id="dm_kcs_kb_categories" 
-                value="<?php echo esc_attr( $curr_categories ); ?>" 
-                data-available-tags="<?php echo esc_attr( wp_json_encode( $category_names ) ); ?>"
-            />
+            <p class="description" style="font-size: 12px; color: #718096; margin-top: 4px;"><?php esc_html_e( 'Keywords are normalized through search-as-you-type to maintain clean and reliable search indices.', 'dm-kcs-kb' ); ?></p>
         </div>
 
         <input type="hidden" name="dm_kcs_kb_nonce" value="<?php echo wp_create_nonce( 'dm_kcs_kb_nonce' ); ?>">
@@ -321,5 +314,31 @@ jQuery(document).ready(function($) {
 
     setupAutocomplete($('#dm_kcs_kb_categories'));
     setupAutocomplete($('#dm_kcs_kb_keywords'));
+
+    $('#dm-kcs-kb-flag-toggle').on('click', function() {
+        var $btn = $(this);
+        if ($btn.prop('disabled')) {
+            return;
+        }
+
+        $btn.prop('disabled', true).addClass('is-loading');
+
+        $.post($btn.data('ajax-url'), {
+            action: 'dm_kcs_kb_toggle_flag',
+            post_id: $btn.data('post-id'),
+            nonce: $btn.data('nonce')
+        })
+        .done(function(response) {
+            if (response && response.success) {
+                var flagged = !!response.data.flagged;
+                $btn.toggleClass('is-flagged', flagged);
+                $btn.attr('aria-pressed', flagged ? 'true' : 'false');
+                $btn.find('.kcs-flag-label').text(response.data.label);
+            }
+        })
+        .always(function() {
+            $btn.prop('disabled', false).removeClass('is-loading');
+        });
+    });
 });
 </script>

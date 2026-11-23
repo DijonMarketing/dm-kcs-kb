@@ -44,6 +44,35 @@ if( !class_exists( 'DM_KCS_KB' )){
             add_filter( 'single_template', array( $this, 'load_custom_single_template' ) );
             add_filter( 'archive_template', array( $this, 'load_custom_archive_template' ) );
             add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( $this, 'add_plugin_action_links' ) );
+            add_action( 'wp_ajax_dm_kcs_kb_toggle_flag', array( $this, 'ajax_toggle_article_flag' ) );
+        }
+
+        /**
+         * AJAX handler to toggle the binary KCS Flagged status on an article.
+         */
+        public function ajax_toggle_article_flag() {
+            check_ajax_referer( 'dm_kcs_kb_flag_nonce', 'nonce' );
+
+            $post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+            if ( ! $post_id || get_post_type( $post_id ) !== 'dm-kcs-kb' ) {
+                wp_send_json_error( array( 'message' => esc_html__( 'Invalid article.', 'dm-kcs-kb' ) ), 400 );
+            }
+
+            if ( ! is_user_logged_in() || ! current_user_can( 'edit_post', $post_id ) ) {
+                wp_send_json_error( array( 'message' => esc_html__( 'You do not have permission to flag this article.', 'dm-kcs-kb' ) ), 403 );
+            }
+
+            $currently_flagged = get_post_meta( $post_id, '_dm_kcs_kb_flagged', true ) === '1';
+            $new_state         = $currently_flagged ? '0' : '1';
+
+            update_post_meta( $post_id, '_dm_kcs_kb_flagged', $new_state );
+
+            wp_send_json_success( array(
+                'flagged' => ( $new_state === '1' ),
+                'label'   => ( $new_state === '1' )
+                    ? esc_html__( 'Flagged for Review', 'dm-kcs-kb' )
+                    : esc_html__( 'Flag Article', 'dm-kcs-kb' ),
+            ) );
         }
 
         public function add_plugin_action_links( $links ) {

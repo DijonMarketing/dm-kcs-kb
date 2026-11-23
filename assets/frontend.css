@@ -1,175 +1,323 @@
-/**
- * Material Design styles for KCS Frontend Forms (Submit/Edit)
- */
+/*
 
+Scoped styles for Frontend Forms ([dm_kcs_kb_add], [dm_kcs_kb_edit]) and Sidebar Widgets.
+
+Uses CSS variables and modern elevated card treatments.
+*/
+
+/* ==========================================================================
+
+FRONTEND SUBMISSION & EDIT FORMS
+========================================================================== */
 .dm-kcs-kb-form-container {
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 40px;
-    max-width: 900px;
-    margin: 40px auto;
-    box-shadow: 0px 3px 5px -1px rgba(0,0,0,0.2), 
-                0px 6px 10px 0px rgba(0,0,0,0.14), 
-                0px 1px 18px 0px rgba(0,0,0,0.12);
+position: relative;
+max-width: 860px;
+margin: 0 auto 40px auto;
+padding: 36px 40px;
+background-color: #ffffff;
+border: 1px solid #e2e8f0;
+border-radius: 12px;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+color: #1a202c;
+box-sizing: border-box;
 }
 
 .dm-kcs-kb-form-container h2 {
-    margin-top: 0;
-    font-weight: 400;
-    color: #1a202c;
-    border-bottom: 2px solid #e2e8f0;
-    padding-bottom: 10px;
-    margin-bottom: 30px;
+margin-top: 0;
+font-size: 26px;
+font-weight: 500;
+color: #1a202c;
+border-bottom: 2px solid #e2e8f0;
+padding-bottom: 12px;
+margin-bottom: 28px;
 }
 
-/* Field Wrappers */
-.kcs-form-field {
-    margin-bottom: 24px;
+/* ==========================================================================
+2. FLOATING STICKY KCS FLAG TOGGLE (UPPER RIGHT)
+========================================================================== */
+.kcs-flag-floating-wrapper {
+position: sticky;
+top: 90px;
+float: right;
+z-index: 50;
+margin-left: 16px;
+margin-bottom: 8px;
 }
 
-.kcs-form-field label {
-    display: block;
-    font-weight: 600;
-    font-size: 14px;
-    color: #4a5568;
-    margin-bottom: 8px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+.dm-kcs-kb-form-container .kcs-flag-toggle {
+display: inline-flex !important;
+align-items: center !important;
+gap: 8px !important;
+padding: 8px 16px !important;
+border-radius: 9999px !important;
+border: 1px solid #cbd5e0 !important;
+background-color: #ffffff !important;
+color: #4a5568 !important;
+font-size: 13px !important;
+font-weight: 600 !important;
+line-height: 1.2 !important;
+cursor: pointer !important;
+box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+transition: all 0.2s ease !important;
+text-transform: none !important;
+letter-spacing: normal !important;
+margin: 0 !important;
 }
 
-/* Required field marker styling */
-.kcs-form-field label .required {
-    color: #d32f2f; /* Material Red 700 */
-    margin-left: 4px;
-    font-weight: bold;
+.dm-kcs-kb-form-container .kcs-flag-toggle:hover {
+background-color: #f7fafc !important;
+border-color: #a0aec0 !important;
+color: #1a202c !important;
+box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12) !important;
 }
 
-/* Text Inputs */
-.dm-kcs-kb-form-container input[type="text"],
-.dm-kcs-kb-form-container input[type="number"],
-.dm-kcs-kb-form-container select {
-    width: 100%;
-    padding: 12px 16px;
-    border: 1px solid #cbd5e0;
-    border-radius: 4px;
-    font-size: 16px;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    box-sizing: border-box;
+.dm-kcs-kb-form-container .kcs-flag-toggle .kcs-flag-icon path {
+fill: transparent;
+transition: fill 0.2s ease, stroke 0.2s ease;
+}
+
+/* Active Flagged State: Filled Crimson Flag Icon + Highlighted Pill */
+.dm-kcs-kb-form-container .kcs-flag-toggle.is-flagged {
+background-color: #fff5f5 !important;
+border-color: #fc8181 !important;
+color: #c53030 !important;
+box-shadow: 0 3px 10px rgba(229, 62, 62, 0.2) !important;
+}
+
+.dm-kcs-kb-form-container .kcs-flag-toggle.is-flagged .kcs-flag-icon {
+stroke: #c53030 !important;
+}
+
+.dm-kcs-kb-form-container .kcs-flag-toggle.is-flagged .kcs-flag-icon path {
+fill: #e53e3e !important;
+}
+
+.dm-kcs-kb-form-container .kcs-flag-toggle.is-loading {
+opacity: 0.65 !important;
+cursor: wait !important;
+}
+
+/* ==========================================================================
+3. FORM FIELDS, INPUTS & VALIDATION NOTICES
+========================================================================== */
+.dm-kcs-kb-form-container .kcs-form-field {
+margin-bottom: 24px;
+clear: both;
+}
+
+.dm-kcs-kb-form-container label {
+display: block;
+font-size: 13px;
+font-weight: 600;
+text-transform: uppercase;
+letter-spacing: 0.05em;
+color: #4a5568;
+margin-bottom: 8px;
+}
+
+.dm-kcs-kb-form-container .required {
+color: #e53e3e;
+font-weight: 700;
+}
+
+.dm-kcs-kb-form-container input[type="text"] {
+width: 100%;
+padding: 12px 14px;
+font-size: 15px;
+line-height: 1.4;
+color: #1a202c;
+background-color: #ffffff;
+border: 1px solid #cbd5e0;
+border-radius: 6px;
+box-sizing: border-box;
+transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dm-kcs-kb-form-container input[type="text"]:focus {
-    border-color: #4299e1;
-    box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.2);
-    outline: none;
+outline: none;
+border-color: #1a73e8;
+box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+}
+
+/* TinyMCE Wrapper Polish */
+.dm-kcs-kb-form-container .wp-editor-wrap {
+border: 1px solid #cbd5e0;
+border-radius: 6px;
+overflow: hidden;
+}
+
+/* Success & Error Alerts */
+.dm-kcs-kb-form-container .success {
+background-color: #f0fff4;
+border-left: 4px solid #38a169;
+color: #22543d;
+padding: 14px 18px;
+margin-bottom: 24px;
+border-radius: 4px;
+font-size: 14px;
+clear: both;
+}
+
+.dm-kcs-kb-form-container .success p {
+margin: 0;
+}
+
+.dm-kcs-kb-form-container .success a {
+color: #2f855a;
+font-weight: 600;
+text-decoration: underline;
+margin-left: 6px;
+}
+
+.dm-kcs-kb-form-container .error {
+background-color: #fff5f5;
+border-left: 4px solid #e53e3e;
+color: #742a2a;
+padding: 12px 16px;
+margin-bottom: 14px;
+border-radius: 4px;
+font-size: 14px;
+clear: both;
 }
 
 /* Submit Button */
+.dm-kcs-kb-form-container .kcs-form-submit {
+margin-top: 32px;
+padding-top: 20px;
+border-top: 1px solid #e2e8f0;
+}
+
 .dm-kcs-kb-form-container input[type="submit"] {
-    background-color: #2b6cb0;
-    color: white;
-    padding: 12px 32px;
-    border: none;
-    border-radius: 4px;
-    font-size: 16px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    transition: background-color 0.2s, box-shadow 0.2s;
+display: inline-block;
+padding: 12px 28px;
+font-size: 15px;
+font-weight: 600;
+color: #ffffff;
+background-color: #1a73e8;
+border: none;
+border-radius: 6px;
+cursor: pointer;
+box-shadow: 0 2px 4px rgba(26, 115, 232, 0.25);
+transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dm-kcs-kb-form-container input[type="submit"]:hover {
-    background-color: #2c5282;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+background-color: #1557b0;
+box-shadow: 0 4px 8px rgba(26, 115, 232, 0.35);
 }
 
-/* WP Editor Container Styling */
-.wp-editor-wrap {
-    border: 1px solid #cbd5e0;
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.wp-editor-tabs {
-    padding-top: 5px !important;
-}
-
-/* Error Messages */
-.dm-kcs-kb .error {
-    background: #fff5f5;
-    border-left: 4px solid #f56565;
-    color: #c53030;
-    padding: 12px;
-    margin-bottom: 20px;
-    border-radius: 0 4px 4px 0;
-    font-size: 14px;
-}
-
-.dm-kcs-kb .success {
-    background: #f0fff4;
-    border-left: 4px solid #48bb78;
-    color: #2f855a;
-    padding: 12px;
-    margin-bottom: 20px;
-    border-radius: 0 4px 4px 0;
-}
-
-/* * JQUERY UI AUTOCOMPLETE STYLING
- * Matches Material Design principles and our existing "Chip" look.
- */
+/* ==========================================================================
+4. JQUERY UI AUTOCOMPLETE DROPDOWN (CATEGORIES & KEYWORDS)
+========================================================================== */
 .ui-autocomplete {
-    position: absolute;
-    top: 0;
-    left: 0;
-    cursor: default;
-    background: #ffffff;
-    border-radius: 4px;
-    padding: 8px 0;
-    margin: 0;
-    list-style: none;
-    box-shadow: 0px 5px 5px -3px rgba(0,0,0,0.2), 
-                0px 8px 10px 1px rgba(0,0,0,0.14), 
-                0px 3px 14px 2px rgba(0,0,0,0.12);
-    z-index: 9999 !important;
-    max-height: 300px;
-    overflow-y: auto;
-    border: 1px solid #e2e8f0;
+position: absolute;
+top: 100%;
+left: 0;
+z-index: 1050 !important;
+float: left;
+min-width: 220px;
+max-height: 240px;
+overflow-y: auto;
+overflow-x: hidden;
+padding: 6px 0;
+margin: 4px 0 0;
+list-style: none;
+font-size: 14px;
+background-color: #ffffff;
+border: 1px solid #cbd5e0;
+border-radius: 6px;
+box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
 }
 
-.ui-menu-item {
-    padding: 0;
-    margin: 0;
-    list-style: none;
+.ui-autocomplete .ui-menu-item {
+margin: 0;
+padding: 0;
 }
 
-.ui-menu-item-wrapper {
-    display: block;
-    padding: 10px 16px;
-    color: #1a202c;
-    font-size: 14px;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.2s;
+.ui-autocomplete .ui-menu-item-wrapper {
+display: block;
+padding: 8px 14px;
+color: #2d3748;
+cursor: pointer;
+transition: background-color 0.15s ease;
 }
 
-/* Styling to make the focused item look like a selected "Chip" */
-.ui-state-active,
-.ui-menu-item-wrapper:hover {
-    background-color: #edf2f7 !important;
-    color: #2b6cb0 !important;
-    border: none !important;
-    font-weight: 500;
+.ui-autocomplete .ui-menu-item-wrapper.ui-state-active {
+background-color: #ebf8ff;
+color: #1a73e8;
+border: none;
+margin: 0;
 }
 
-/* Visual helper for screen readers and accessibility */
-.ui-helper-hidden-accessible {
-    border: 0;
-    clip: rect(0 0 0 0);
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    padding: 0;
-    position: absolute;
-    width: 1px;
+/* ==========================================================================
+5. SIDEBAR WIDGETS (RELATED ARTICLES & INCOMING LINKS)
+========================================================================== */
+.dm-kcs-kb-widget-list {
+list-style: none;
+margin: 0;
+padding: 0;
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+
+.dm-kcs-kb-widget-list li {
+margin: 0;
+padding: 0;
+}
+
+.dm-kcs-kb-widget-list li a {
+display: block;
+padding: 10px 12px;
+background-color: #f8fafc;
+border: 1px solid #e2e8f0;
+border-radius: 6px;
+text-decoration: none;
+color: #1a202c;
+transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.dm-kcs-kb-widget-list li a:hover {
+background-color: #ebf8ff;
+border-color: #bee3f8;
+color: #1a73e8;
+}
+
+.dm-kcs-kb-widget-list li h4 {
+margin: 0;
+font-size: 14px;
+font-weight: 500;
+line-height: 1.4;
+color: inherit;
+}
+
+.dm-kcs-kb-widget-more a {
+display: inline-block;
+font-size: 13px;
+font-weight: 600;
+color: #1a73e8;
+text-decoration: none;
+}
+
+.dm-kcs-kb-widget-more a:hover {
+text-decoration: underline;
+}
+
+/* ==========================================================================
+6. MOBILE RESPONSIVENESS
+========================================================================== */
+@media screen and (max-width: 768px) {
+.dm-kcs-kb-form-container {
+padding: 24px 20px;
+}
+
+.kcs-flag-floating-wrapper {
+    position: static;
+    float: none;
+    margin-left: 0;
+    margin-bottom: 16px;
+}
+
+
 }
