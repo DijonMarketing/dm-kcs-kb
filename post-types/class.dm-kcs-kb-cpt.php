@@ -14,6 +14,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             add_action( 'save_post_dm-kcs-kb', array( $this, 'save_post' ), 10, 2 );
             
             add_action( 'pre_get_posts', array( $this, 'add_cpt_author' ) );
+            add_filter( 'the_title', array( $this, 'prepend_flag_to_title' ), 10, 2 );
         }
 
         public function create_post_type(){
@@ -24,7 +25,7 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'dm-kcs-kb',
                 array(
                     'label' => esc_html__( 'KCS Article', 'dm-kcs-kb' ),
-                    'description'   => esc_html__( 'KCS Articles', 'dm-kcs-kb' ),
+                    'description'   => esc_html__( 'KCS Articles compliant with WP 7.0 and Abilities API mapping', 'dm-kcs-kb' ),
                     'labels' => array(
                         'name'  => esc_html__( 'KCS Articles', 'dm-kcs-kb' ),
                         'singular_name' => esc_html__( 'KCS Article', 'dm-kcs-kb' ),
@@ -133,6 +134,36 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
 
         public function add_inner_meta_boxes( $post ){
             require_once( DM_KCS_KB_PATH . 'views/dm-kcs-kb_metabox.php' );
+        }
+
+        /**
+         * Prepends a Unicode flag indicator to flagged KCS article titles on the frontend
+         * for logged-in users with edit permissions. Completely theme-agnostic.
+         */
+        public function prepend_flag_to_title( $title, $post_id = 0 ) {
+            if ( is_admin() || ! in_the_loop() || ! $post_id ) {
+                return $title;
+            }
+
+            if ( get_post_type( $post_id ) !== 'dm-kcs-kb' ) {
+                return $title;
+            }
+
+            if ( ! is_user_logged_in() || ! current_user_can( 'edit_post', $post_id ) ) {
+                return $title;
+            }
+
+            if ( get_post_meta( $post_id, '_dm_kcs_kb_flagged', true ) !== '1' ) {
+                return $title;
+            }
+
+            $tooltip = esc_attr__( 'Flagged for review — proceed with caution or update this article', 'dm-kcs-kb' );
+            $flag    = sprintf(
+                '<span class="kcs-title-flag" title="%s" style="color: #e53e3e; margin-right: 6px;">&#9873;</span>',
+                $tooltip
+            );
+
+            return $flag . $title;
         }
 
         /**
