@@ -94,37 +94,55 @@ while ( have_posts() ) :
                                 if ( is_user_logged_in() ) {
                                     $meta_parts[] = sprintf(
                                         '<strong>%s:</strong> %s',
-                                        __( 'Article ID', 'dm-kcs-kb' ),
+                                        esc_html__( 'Article ID', 'dm-kcs-kb' ),
                                         esc_html( $post_id )
                                     );
                                 }
                                 
-                                if ( $show_creation_date || $show_author ) {
-                                    $creation = __( 'Created', 'dm-kcs-kb' );
-                                    if ( $show_creation_date ) $creation .= ' ' . __( 'on', 'dm-kcs-kb' ) . ' ' . get_the_date();
-                                    if ( $show_author ) $creation .= ' ' . __( 'by', 'dm-kcs-kb' ) . ' ' . get_the_author();
+                                $creation_date   = $show_creation_date ? trim( (string) get_the_date() ) : '';
+                                $creation_author = $show_author ? trim( (string) get_the_author() ) : '';
+                                if ( $creation_date !== '' || $creation_author !== '' ) {
+                                    $creation = esc_html__( 'Created', 'dm-kcs-kb' );
+                                    if ( $creation_date !== '' ) {
+                                        $creation .= ' ' . esc_html__( 'on', 'dm-kcs-kb' ) . ' ' . esc_html( $creation_date );
+                                    }
+                                    if ( $creation_author !== '' ) {
+                                        $creation .= ' ' . esc_html__( 'by', 'dm-kcs-kb' ) . ' ' . esc_html( $creation_author );
+                                    }
                                     $meta_parts[] = $creation;
                                 }
                                 
-                                if ( $show_edit_date || $show_editor ) {
-                                    $edit = __( 'Last edited', 'dm-kcs-kb' );
-                                    if ( $show_edit_date ) $edit .= ' ' . __( 'on', 'dm-kcs-kb' ) . ' ' . get_the_modified_date();
-                                    if ( $show_editor ) {
-                                        $modified_author = get_the_modified_author();
-                                        if ( ! $modified_author ) {
-                                            $modified_author = get_the_author();
+                                $modified_date   = $show_edit_date ? trim( (string) get_the_modified_date() ) : '';
+                                $modified_author = '';
+                                if ( $show_editor ) {
+                                    $last_id = get_post_meta( $post_id, '_edit_last', true );
+                                    if ( $last_id ) {
+                                        $last_user = get_userdata( $last_id );
+                                        if ( $last_user && ! empty( $last_user->display_name ) ) {
+                                            $modified_author = trim( (string) $last_user->display_name );
                                         }
-                                        $edit .= ' ' . __( 'by', 'dm-kcs-kb' ) . ' &bull; ' . esc_html( $modified_author );
+                                    }
+                                    if ( $modified_author === '' ) {
+                                        $modified_author = trim( (string) get_the_modified_author() );
+                                    }
+                                }
+
+                                if ( $modified_date !== '' || $modified_author !== '' ) {
+                                    $edit = esc_html__( 'Last edited', 'dm-kcs-kb' );
+                                    if ( $modified_date !== '' ) {
+                                        $edit .= ' ' . esc_html__( 'on', 'dm-kcs-kb' ) . ' ' . esc_html( $modified_date );
+                                    }
+                                    if ( $modified_author !== '' ) {
+                                        $edit .= ' ' . esc_html__( 'by', 'dm-kcs-kb' ) . ' ' . esc_html( $modified_author );
                                     }
                                     $meta_parts[] = $edit;
                                 }
 
-                                // Context-aware editing interface trigger
                                 if ( current_user_can( 'edit_post', $post_id ) ) {
                                     $meta_parts[] = sprintf(
                                         '<a href="%s" class="kcs-edit-link">%s</a>',
                                         esc_url( add_query_arg( 'post', $post_id, home_url( '/edit-article/' ) ) ),
-                                        __( 'Edit Article', 'dm-kcs-kb' )
+                                        esc_html__( 'Edit Article', 'dm-kcs-kb' )
                                     );
                                 }
 
