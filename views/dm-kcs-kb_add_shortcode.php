@@ -1,7 +1,8 @@
 <?php
 /**
  * View for the [dm_kcs_kb_add] shortcode.
- * Handles the logic for submitting a new KCS article with Category Autocomplete,
+ * Handles submitting a new KCS article with screenshot uploads organized into
+ * /wp-content/uploads/kcs-articles/{article-id}/, Category & Keyword Autocomplete,
  * dynamic required field validation, and strict HTML scrubbing.
  */
 
@@ -9,7 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-// Prevent non-contributors from seeing or executing the submission form
 if ( ! current_user_can( 'edit_articles' ) ) {
     echo '<p>' . esc_html__( 'You do not have permission to submit an article.', 'dm-kcs-kb' ) . '</p>';
     return;
@@ -25,31 +25,12 @@ $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm
 $environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
 $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
 $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
-$keywords_label    = ! empty( $options['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb');
+$keywords_label    = ! empty( $options['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb' );
 $min_length        = isset( $options['dm_kcs_kb_min_length'] ) ? absint( $options['dm_kcs_kb_min_length'] ) : 10;
 
-/**
- * Strict Allowed HTML Whitelist
- * This explicitly forbids 'style', 'class', 'font', and 'color' attributes.
- */
-$kcs_strict_html = array(
-    'p'      => array(),
-    'br'     => array(),
-    'strong' => array(),
-    'b'      => array(),
-    'em'     => array(),
-    'i'      => array(),
-    'ul'     => array(),
-    'ol'     => array(),
-    'li'     => array(),
-    'a'      => array(
-        'href'   => array(),
-        'title'  => array(),
-        'target' => array(),
-    ),
-);
+$kcs_strict_html = DM_KCS_KB_Post_Type::get_strict_html_whitelist();
 
-$title = $issue = $environment = $cause = $resolution = $keywords = $categories = '';
+$title = $issue = $environment = $cause = $resolution = $categories = $keywords = '';
 
 if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
     if ( wp_verify_nonce( $_POST['dm_kcs_kb_nonce'], 'dm_kcs_kb_nonce' ) ) {
@@ -59,19 +40,19 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         $environment = isset( $_POST['dm_kcs_kb_environment'] ) ? wp_unslash( $_POST['dm_kcs_kb_environment'] ) : '';
         $cause       = isset( $_POST['dm_kcs_kb_cause'] ) ? wp_unslash( $_POST['dm_kcs_kb_cause'] ) : '';
         $resolution  = isset( $_POST['dm_kcs_kb_resolution'] ) ? wp_unslash( $_POST['dm_kcs_kb_resolution'] ) : '';
-        $keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : '';
         $categories  = isset( $_POST['dm_kcs_kb_categories'] ) ? wp_unslash( $_POST['dm_kcs_kb_categories'] ) : '';
+        $keywords    = isset( $_POST['dm_kcs_kb_keywords'] ) ? wp_unslash( $_POST['dm_kcs_kb_keywords'] ) : '';
 
-        // Validation logic
         if ( trim( $title ) === '' ) {
             $errors[] = esc_html__( 'Please enter the Title', 'dm-kcs-kb' );
             $hasError = true;
         }
 
-        // Helper to check content length without HTML tags
+        // Helper to check content length without HTML tags (counts an uploaded <img> as valid content too)
         $check_length = function( $content, $label ) use ( $min_length, &$errors, &$hasError ) {
+            $has_image     = ( stripos( $content, '<img' ) !== false );
             $clean_content = trim( wp_strip_all_tags( $content ) );
-            if ( mb_strlen( $clean_content ) < $min_length ) {
+            if ( ! $has_image && mb_strlen( $clean_content ) < $min_length ) {
                 $errors[] = sprintf( 
                     esc_html__( '%1$s must be at least %2$d characters long.', 'dm-kcs-kb' ), 
                     $label, 
@@ -85,19 +66,18 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
         if ( ! empty( $options['dm_kcs_kb_environment_required'] ) ) $check_length( $environment, $environment_label );
         if ( ! empty( $options['dm_kcs_kb_cause_required'] ) ) $check_length( $cause, $cause_label );
         if ( ! empty( $options['dm_kcs_kb_resolution_required'] ) ) $check_length( $resolution, $resolution_label );
+        if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) $check_length( $keywords, $keywords_label );
 
         if ( $hasError === false ) {
-            // Enforce safe word-only filters for front-end keywords
             $clean_keywords = wp_strip_all_tags( $keywords );
             $clean_keywords = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $clean_keywords );
             $clean_keywords = sanitize_text_field( $clean_keywords );
 
-            $scrubbed_issue       = wp_kses( $issue, $kcs_strict_html );
-            $scrubbed_environment = wp_kses( $environment, $kcs_strict_html );
-            $scrubbed_cause       = wp_kses( $cause, $kcs_strict_html );
-            $scrubbed_resolution  = wp_kses( $resolution, $kcs_strict_html );
+            $scrubbed_issue       = wp_kses( do_shortcode( $issue ), $kcs_strict_html );
+            $scrubbed_environment = wp_kses( do_shortcode( $environment ), $kcs_strict_html );
+            $scrubbed_cause       = wp_kses( do_shortcode( $cause ), $kcs_strict_html );
+            $scrubbed_resolution  = wp_kses( do_shortcode( $resolution ), $kcs_strict_html );
 
-            // Dynamically construct the index compilation
             $compiled_content = DM_KCS_KB_Post_Type::compile_searchable_post_content(
                 $scrubbed_issue,
                 $scrubbed_environment,
@@ -109,15 +89,12 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
             $post_info = array(
                 'post_type'    => 'dm-kcs-kb',
                 'post_title'   => sanitize_text_field( $title ),
-                'tax_input'    => array(
-                    'dm-kcs-kb-categories' => sanitize_text_field( $categories )
-                ),
+                'post_content' => $compiled_content,
                 'meta_input'   => array(
-                    // Scrub HTML strictly on save using the custom whitelist
                     'dm_kcs_kb_issue'       => $scrubbed_issue,
                     'dm_kcs_kb_environment' => $scrubbed_environment,
                     'dm_kcs_kb_cause'       => $scrubbed_cause,
-                    'dm_kcs_kb_resolution'  => $scrubbed_resolution
+                    'dm_kcs_kb_resolution'  => $scrubbed_resolution,
                 ),
                 'post_status'  => 'pending'
             );
@@ -126,9 +103,37 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
 
             if ( ! is_wp_error( $post_id ) ) {
                 $success = true;
-                $new_id = $post_id;
+                $new_id  = $post_id;
 
-                // Sync custom taxonomy terms
+                // Migrate any screenshots uploaded during creation into /kcs-articles/{new_post_id}/
+                $migrated = DM_KCS_KB::finalize_pending_article_uploads(
+                    $post_id,
+                    get_current_user_id(),
+                    array(
+                        'issue'       => $scrubbed_issue,
+                        'environment' => $scrubbed_environment,
+                        'cause'       => $scrubbed_cause,
+                        'resolution'  => $scrubbed_resolution,
+                    )
+                );
+
+                update_post_meta( $post_id, 'dm_kcs_kb_issue', $migrated['issue'] );
+                update_post_meta( $post_id, 'dm_kcs_kb_environment', $migrated['environment'] );
+                update_post_meta( $post_id, 'dm_kcs_kb_cause', $migrated['cause'] );
+                update_post_meta( $post_id, 'dm_kcs_kb_resolution', $migrated['resolution'] );
+
+                $final_compiled = DM_KCS_KB_Post_Type::compile_searchable_post_content(
+                    $migrated['issue'],
+                    $migrated['environment'],
+                    $migrated['cause'],
+                    $migrated['resolution'],
+                    $clean_keywords
+                );
+                wp_update_post( array(
+                    'ID'           => $post_id,
+                    'post_content' => $final_compiled,
+                ) );
+
                 if ( ! empty( $categories ) ) {
                     $parsed_categories = array_map( 'trim', explode( ',', $categories ) );
                     wp_set_object_terms( $post_id, $parsed_categories, 'dm-kcs-kb-categories' );
@@ -147,25 +152,23 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
     }
 }
 
-// Autocomplete Category Logic
 $all_categories = get_terms( array( 'taxonomy' => 'dm-kcs-kb-categories', 'hide_empty' => false ) );
 $category_names = ! is_wp_error( $all_categories ) ? wp_list_pluck( $all_categories, 'name' ) : array();
 
-// Autocomplete Keywords Logic
 $all_keywords = get_terms( array( 'taxonomy' => 'dm-kcs-kb-tags', 'hide_empty' => false ) );
 $keyword_names = ! is_wp_error( $all_keywords ) ? wp_list_pluck( $all_keywords, 'name' ) : array();
 
 /**
- * Configure restricted editor settings
+ * Configure restricted editor settings with Add Media & Image insert support
  */
 $restricted_editor_settings = array(
-    'media_buttons' => false,
+    'media_buttons' => true,
     'tinymce'       => array(
-        'toolbar1'      => 'bold,italic,bullist,numlist,link,unlink,undo,redo,removeformat',
+        'toolbar1'      => 'bold,italic,bullist,numlist,link,unlink,image,undo,redo,removeformat',
         'toolbar2'      => '',
         'paste_as_text' => true, 
     ),
-    'quicktags'     => array( 'buttons' => 'strong,em,link,ul,ol,li,close' )
+    'quicktags'     => array( 'buttons' => 'strong,em,link,img,ul,ol,li,close' )
 );
 ?>
 
@@ -229,6 +232,17 @@ $restricted_editor_settings = array(
         </div>
 
         <div class="kcs-form-field">
+            <label for="dm_kcs_kb_categories"><?php esc_html_e( 'Categories (Comma Separated)', 'dm-kcs-kb' ); ?></label>
+            <input 
+                type="text" 
+                name="dm_kcs_kb_categories" 
+                id="dm_kcs_kb_categories" 
+                value="<?php echo esc_attr( $categories ); ?>" 
+                data-available-tags="<?php echo esc_attr( wp_json_encode( $category_names ) ); ?>"
+            />
+        </div>
+
+        <div class="kcs-form-field">
             <label for="dm_kcs_kb_keywords"><?php echo esc_html( $keywords_label ); ?><?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
             <input 
                 type="text" 
@@ -239,18 +253,7 @@ $restricted_editor_settings = array(
                 data-available-tags="<?php echo esc_attr( wp_json_encode( $keyword_names ) ); ?>"
                 <?php if ( ! empty( $options['dm_kcs_kb_keywords_required'] ) ) echo 'required'; ?>
             />
-            <p class="description" style="font-size: 12px; color: #718096; margin-top: 4px;"><?php esc_html_e( 'Keywords are used to adjust searchable terms for this article but are never seen by the end user', 'dm-kcs-kb' ); ?></p>
-        </div>
-
-        <div class="kcs-form-field">
-            <label for="dm_kcs_kb_categories"><?php esc_html_e( 'Categories (Comma Separated)', 'dm-kcs-kb' ); ?></label>
-            <input 
-                type="text" 
-                name="dm_kcs_kb_categories" 
-                id="dm_kcs_kb_categories" 
-                value="<?php echo esc_attr( $categories ); ?>" 
-                data-available-tags="<?php echo esc_attr( wp_json_encode( $category_names ) ); ?>"
-            />
+            <p class="description" style="font-size: 12px; color: #718096; margin-top: 4px;"><?php esc_html_e( 'Keywords are normalized through search-as-you-type to maintain clean and reliable search indices.', 'dm-kcs-kb' ); ?></p>
         </div>
 
         <input type="hidden" name="dm_kcs_kb_nonce" value="<?php echo wp_create_nonce( 'dm_kcs_kb_nonce' ); ?>">
@@ -268,6 +271,12 @@ if ( window.history.replaceState ) {
 }
 
 jQuery(document).ready(function($) {
+    // Route frontend Media Uploader attachments into /kcs-articles/pending-{user_id}/
+    if (typeof wp !== 'undefined' && wp.Uploader && wp.Uploader.defaults) {
+        wp.Uploader.defaults.multipart_params = wp.Uploader.defaults.multipart_params || {};
+        wp.Uploader.defaults.multipart_params.kcs_article_id = 0;
+    }
+
     function split(val) { return val.split(/,\s*/); }
     function extractLast(term) { return split(term).pop(); }
 

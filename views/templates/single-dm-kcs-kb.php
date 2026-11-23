@@ -52,11 +52,11 @@ while ( have_posts() ) :
 
     $post_id = get_the_ID();
 
-    // Retrieve metadata
-    $issue       = wp_kses_post( trim( get_post_meta( $post_id, 'dm_kcs_kb_issue', true ) ) );
-    $environment = wp_kses_post( trim( get_post_meta( $post_id, 'dm_kcs_kb_environment', true ) ) );
-    $cause       = wp_kses_post( trim( get_post_meta( $post_id, 'dm_kcs_kb_cause', true ) ) );
-    $resolution  = wp_kses_post( trim( get_post_meta( $post_id, 'dm_kcs_kb_resolution', true ) ) );
+    // Retrieve metadata and expand any [caption] shortcodes into semantic <figure>/<figcaption> markup
+    $issue       = wp_kses_post( do_shortcode( trim( (string) get_post_meta( $post_id, 'dm_kcs_kb_issue', true ) ) ) );
+    $environment = wp_kses_post( do_shortcode( trim( (string) get_post_meta( $post_id, 'dm_kcs_kb_environment', true ) ) ) );
+    $cause       = wp_kses_post( do_shortcode( trim( (string) get_post_meta( $post_id, 'dm_kcs_kb_cause', true ) ) ) );
+    $resolution  = wp_kses_post( do_shortcode( trim( (string) get_post_meta( $post_id, 'dm_kcs_kb_resolution', true ) ) ) );
     $categories  = get_the_terms( $post_id, 'dm-kcs-kb-categories' );
     ?>
 
@@ -102,7 +102,17 @@ while ( have_posts() ) :
                 <article id="post-<?php the_ID(); ?>" <?php post_class( 'kcs-article-card' ); ?>>
                     
                     <header class="kcs-card-header">
-                        <h1 class="kcs-title"><?php the_title(); ?></h1>
+                        <div class="kcs-header-top-row" style="margin-bottom: 12px;">
+                            <?php if ( current_user_can( 'edit_post', $post_id ) ) : ?>
+                                <a href="<?php echo esc_url( add_query_arg( 'post', $post_id, home_url( '/edit-article/' ) ) ); ?>" class="kcs-edit-button" style="float: right; margin: 2px 0 8px 14px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 9999px; background-color: var(--md-sys-color-primary-container, #d5e3ff); color: var(--md-sys-color-on-primary-container, #001b3d); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                    <?php esc_html_e( 'Edit Article', 'dm-kcs-kb' ); ?>
+                                </a>
+                            <?php endif; ?>
+
+                            <h1 class="kcs-title" style="margin: 0;"><?php the_title(); ?></h1>
+                            <div style="clear: both;"></div>
+                        </div>
                         
                         <?php
                         // Metadata integration
@@ -117,12 +127,19 @@ while ( have_posts() ) :
                                 <?php
                                 $meta_parts = array();
 
-                                // Article ID for CRM linking - Visible to logged in users
+                                // Article ID for CRM linking - Visible to logged in users (click ID for integer, link icon for permanent ?p= URL)
                                 if ( is_user_logged_in() ) {
+                                    $perm_url = add_query_arg( 'p', $post_id, home_url( '/' ) );
                                     $meta_parts[] = sprintf(
-                                        '<strong>%s:</strong> %s',
+                                        '<span class="kcs-copy-trigger" role="button" tabindex="0" data-kcs-copy="%1$s" data-kcs-copied-label="%2$s" title="%3$s"><strong>%4$s:</strong> %1$s</span>' .
+                                        '<span class="kcs-copy-trigger" role="button" tabindex="0" data-kcs-copy="%5$s" data-kcs-copied-label="%6$s" title="%7$s" aria-label="%7$s">&#128279;</span>',
+                                        esc_attr( $post_id ),
+                                        esc_attr__( 'ID Copied!', 'dm-kcs-kb' ),
+                                        esc_attr__( 'Click to copy Article ID', 'dm-kcs-kb' ),
                                         esc_html__( 'Article ID', 'dm-kcs-kb' ),
-                                        esc_html( $post_id )
+                                        esc_url( $perm_url ),
+                                        esc_attr__( 'Link Copied!', 'dm-kcs-kb' ),
+                                        esc_attr__( 'Copy permanent slug-proof link', 'dm-kcs-kb' )
                                     );
                                 }
                                 
@@ -163,14 +180,6 @@ while ( have_posts() ) :
                                         $edit .= ' ' . esc_html__( 'by', 'dm-kcs-kb' ) . ' ' . esc_html( $modified_author );
                                     }
                                     $meta_parts[] = $edit;
-                                }
-
-                                if ( current_user_can( 'edit_post', $post_id ) ) {
-                                    $meta_parts[] = sprintf(
-                                        '<a href="%s" class="kcs-edit-link">%s</a>',
-                                        esc_url( add_query_arg( 'post', $post_id, home_url( '/edit-article/' ) ) ),
-                                        esc_html__( 'Edit Article', 'dm-kcs-kb' )
-                                    );
                                 }
 
                                 echo wp_kses_post( implode( ' &bull; ', $meta_parts ) );

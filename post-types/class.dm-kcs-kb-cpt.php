@@ -65,13 +65,12 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                     'has_archive'   => true,
                     'exclude_from_search'   => false,
                     'publicly_queryable'    => true,
-                    'show_in_rest'  => true, // Essential for WP 7.0 DataViews and core REST routes
+                    'show_in_rest'  => true,
                     'rest_base'     => 'kcs-articles',
                     'menu_icon' => 'dashicons-media-document',
                 )
             );
 
-            // Flush rewrite rules automatically if the custom archive slug was recently updated
             if ( get_option( 'dm_kcs_kb_flush_rewrite' ) ) {
                 flush_rewrite_rules();
                 delete_option( 'dm_kcs_kb_flush_rewrite' );
@@ -79,7 +78,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
         }
 
         public function create_taxonomy(){
-            // Hierarchical Categories
             register_taxonomy(
                 'dm-kcs-kb-categories',
                 'dm-kcs-kb',
@@ -96,7 +94,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 )
             );
 
-            // Non-hierarchical Keywords (Tag behavior)
             register_taxonomy(
                 'dm-kcs-kb-tags',
                 'dm-kcs-kb',
@@ -136,10 +133,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             require_once( DM_KCS_KB_PATH . 'views/dm-kcs-kb_metabox.php' );
         }
 
-        /**
-         * Prepends a Unicode flag indicator to flagged KCS article titles on the frontend
-         * for logged-in users with edit permissions. Completely theme-agnostic.
-         */
         public function prepend_flag_to_title( $title, $post_id = 0 ) {
             if ( is_admin() || ! in_the_loop() || ! $post_id ) {
                 return $title;
@@ -176,41 +169,73 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
         }
 
         /**
+         * Centralized Strict HTML Whitelist for KCS rich-text fields.
+         * Allows structured formatting + screenshots (<img>, <figure>, <figcaption>) while stripping inline styles.
+         */
+        public static function get_strict_html_whitelist() {
+            return array(
+                'p'          => array(),
+                'br'         => array(),
+                'strong'     => array(),
+                'b'          => array(),
+                'em'         => array(),
+                'i'          => array(),
+                'ul'         => array(),
+                'ol'         => array(),
+                'li'         => array(),
+                'figure'     => array(),
+                'figcaption' => array(),
+                'img'        => array(
+                    'src'    => array(),
+                    'alt'    => array(),
+                    'title'  => array(),
+                    'width'  => array(),
+                    'height' => array(),
+                ),
+                'a'          => array(
+                    'href'   => array(),
+                    'title'  => array(),
+                    'target' => array(),
+                ),
+            );
+        }
+
+        /**
          * Registers the hierarchical KCS User Roles and assigns exact KCS Custom Capabilities.
          */
         public static function register_kcs_roles() {
-            // 1. KCS Contributor: Add/Create and edit draft articles only. Cannot edit others' work, cannot publish.
             add_role( 'kcs_contributor', __( 'KCS Contributor', 'dm-kcs-kb' ), array(
-                'read'                   => true,
-                'edit_articles'          => true,
-                'edit_published_articles'=> true,
-                'delete_articles'        => true,
+                'read'                    => true,
+                'upload_files'            => true,
+                'edit_articles'           => true,
+                'edit_published_articles' => true,
+                'delete_articles'         => true,
             ) );
 
-            // 2. KCS Editor: Contributor + edit other authors' existing articles. Cannot publish.
             add_role( 'kcs_editor', __( 'KCS Editor', 'dm-kcs-kb' ), array(
-                'read'                   => true,
-                'edit_articles'          => true,
-                'edit_others_articles'   => true,
-                'edit_published_articles'=> true,
-                'delete_articles'        => true,
+                'read'                      => true,
+                'upload_files'              => true,
+                'edit_articles'             => true,
+                'edit_others_articles'      => true,
+                'edit_published_articles'   => true,
+                'delete_articles'           => true,
                 'delete_published_articles' => true,
             ) );
 
-            // 3. KCS Coach: Editor + publish pending/submitted articles.
             add_role( 'kcs_coach', __( 'KCS Coach', 'dm-kcs-kb' ), array(
-                'read'                   => true,
-                'edit_articles'          => true,
-                'edit_others_articles'   => true,
-                'edit_published_articles'=> true,
-                'publish_articles'       => true,
-                'delete_articles'        => true,
+                'read'                      => true,
+                'upload_files'              => true,
+                'edit_articles'             => true,
+                'edit_others_articles'      => true,
+                'edit_published_articles'   => true,
+                'publish_articles'          => true,
+                'delete_articles'           => true,
                 'delete_published_articles' => true,
             ) );
 
-            // 4. KCS Admin: Full administrative privileges over articles and system settings.
             add_role( 'kcs_admin', __( 'KCS Admin', 'dm-kcs-kb' ), array(
                 'read'                      => true,
+                'upload_files'              => true,
                 'edit_articles'             => true,
                 'edit_others_articles'      => true,
                 'edit_published_articles'   => true,
@@ -224,7 +249,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'delete_private_articles'   => true,
             ) );
 
-            // Dynamically inject the KCS capabilities into the native WordPress Administrator role
             $admin_role = get_role( 'administrator' );
             if ( $admin_role ) {
                 $admin_role->add_cap( 'edit_articles' );
@@ -240,9 +264,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             }
         }
 
-        /**
-         * Cleans up custom KCS roles from the database upon plugin uninstallation.
-         */
         public static function remove_kcs_roles() {
             remove_role( 'kcs_contributor' );
             remove_role( 'kcs_editor' );
@@ -250,10 +271,6 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
             remove_role( 'kcs_admin' );
         }
 
-        /**
-         * Reusable Static Helper to Compile KCS Field Data into structured searchable Post Content.
-         * Keywords are safely preserved inside HTML comments so they are indexed natively, but remain invisible.
-         */
         public static function compile_searchable_post_content( $issue, $environment, $cause, $resolution, $keywords ) {
             $options = get_option( 'dm_kcs_kb_options', array() );
             $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm_kcs_kb_issue_label'] : 'Issue';
@@ -304,32 +321,13 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 'dm_kcs_kb_resolution'
             );
 
-            /**
-             * Centralized Strict HTML Whitelist
-             * Explicitly omits 'style', 'class', 'face', and 'id'.
-             */
-            $kcs_strict_html = array(
-                'p'      => array(),
-                'br'     => array(),
-                'strong' => array(),
-                'b'      => array(),
-                'em'     => array(),
-                'i'      => array(),
-                'ul'     => array(),
-                'ol'     => array(),
-                'li'     => array(),
-                'a'      => array(
-                    'href'   => array(),
-                    'title'  => array(),
-                    'target' => array(),
-                ),
-            );
-
-            $saved_values = array();
+            $kcs_strict_html = self::get_strict_html_whitelist();
+            $saved_values    = array();
 
             foreach ( $meta_fields as $field ) {
                 if ( isset( $_POST[ $field ] ) ) {
-                    $scrubbed_val = wp_kses( wp_unslash( $_POST[ $field ] ), $kcs_strict_html );
+                    $expanded_val = do_shortcode( wp_unslash( $_POST[ $field ] ) );
+                    $scrubbed_val = wp_kses( $expanded_val, $kcs_strict_html );
                     update_post_meta( $post_id, $field, $scrubbed_val );
                     
                     $field_key = str_replace( 'dm_kcs_kb_', '', $field );
@@ -337,20 +335,17 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 }
             }
 
-            // Log the last modifying user's ID to keep standard edit trackers synchronized
             update_post_meta( $post_id, '_edit_last', get_current_user_id() );
 
-            // Handle keywords tag taxonomy parsing and terms syncing
             $keywords_string = '';
             if ( isset( $_POST['dm_kcs_kb_keywords'] ) ) {
                 $raw_keywords = wp_unslash( $_POST['dm_kcs_kb_keywords'] );
                 $stripped_tags = wp_strip_all_tags( $raw_keywords );
-                // Strip everything except letters, numbers, spaces, commas, hyphens, underscores
                 $only_words_and_separators = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $stripped_tags );
                 $clean_keywords = sanitize_text_field( $only_words_and_separators );
                 
                 $keywords_array = array_map( 'trim', explode( ',', $clean_keywords ) );
-                $keywords_array = array_filter( $keywords_array ); // remove empty tags
+                $keywords_array = array_filter( $keywords_array );
                 
                 wp_set_object_terms( $post_id, $keywords_array, 'dm-kcs-kb-tags' );
                 $keywords_string = implode( ', ', $keywords_array );
@@ -361,13 +356,11 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 }
             }
 
-            // Fallback definitions in case specific inputs are absent during simple partial save operations
             $issue_val       = isset( $saved_values['issue'] ) ? $saved_values['issue'] : get_post_meta( $post_id, 'dm_kcs_kb_issue', true );
             $environment_val = isset( $saved_values['environment'] ) ? $saved_values['environment'] : get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
             $cause_val       = isset( $saved_values['cause'] ) ? $saved_values['cause'] : get_post_meta( $post_id, 'dm_kcs_kb_cause', true );
             $resolution_val  = isset( $saved_values['resolution'] ) ? $saved_values['resolution'] : get_post_meta( $post_id, 'dm_kcs_kb_resolution', true );
 
-            // Automatically compile content mapping blocks to allow native WordPress database indexing
             $compiled_content = self::compile_searchable_post_content( $issue_val, $environment_val, $cause_val, $resolution_val, $keywords_string );
 
             self::$saving_compiled_content = true;

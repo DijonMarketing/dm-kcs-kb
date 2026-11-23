@@ -1,20 +1,18 @@
 <?php
 /**
  * Tabbed Settings Page View for KCS Articles.
- * Provides a clean dashboard separating general options, Import/Export tools, and KCS educational/memorial content.
+ * Provides a clean dashboard separating general options, CSV/ZIP Import & Export tools, and KCS educational content.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-// Determine active tab
 $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'general_settings';
 ?>
 <div class="wrap" style="max-width: 1100px;">
     <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 
-    <!-- Display Import/Export Feedback Messages -->
     <?php settings_errors( 'dm_kcs_kb_import_messages' ); ?>
 
     <h2 class="nav-tab-wrapper" style="margin-bottom: 24px;">
@@ -22,7 +20,7 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
             <?php esc_html_e( 'General Settings', 'dm-kcs-kb' ); ?>
         </a>
         <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=import_export" class="nav-tab <?php echo $active_tab === 'import_export' ? 'nav-tab-active' : ''; ?>">
-            <?php esc_html_e( 'CSV Import & Export', 'dm-kcs-kb' ); ?>
+            <?php esc_html_e( 'CSV & Media Import / Export', 'dm-kcs-kb' ); ?>
         </a>
         <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=about_kcs" class="nav-tab <?php echo $active_tab === 'about_kcs' ? 'nav-tab-active' : ''; ?>">
             <?php esc_html_e( 'About KCS & Dedication', 'dm-kcs-kb' ); ?>
@@ -41,30 +39,34 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
             </form>
 
         <?php elseif ( $active_tab === 'import_export' ) : ?>
+
             <div class="kcs-dashboard-section" style="background: #ffffff; border: 1px solid #ccd0d4; padding: 25px 30px; margin-bottom: 24px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                <h3><?php esc_html_e( 'Export Articles', 'dm-kcs-kb' ); ?></h3>
+                <h3><?php esc_html_e( 'Export Articles & Media', 'dm-kcs-kb' ); ?></h3>
                 <p class="description" style="font-size: 13px; line-height: 1.5; color: #50575e;">
-                    <?php esc_html_e( 'Download a complete CSV spreadsheet containing all custom taxonomy categories, author records, and KCS structural meta sections. This is perfect for backups or offline editing.', 'dm-kcs-kb' ); ?>
+                    <?php esc_html_e( 'Download a standalone CSV spreadsheet or a portable ZIP Package containing both the CSV and every article’s organized screenshot folder (/images/{article-id}/) for zero-broken-link migrations.', 'dm-kcs-kb' ); ?>
                 </p>
                 
-                <p style="margin-top: 20px;">
-                    <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'edit.php?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&action=dm_kcs_kb_export' ), 'dm_kcs_kb_export_nonce' ) ); ?>" class="button button-primary button-large">
-                        <?php esc_html_e( 'Export to CSV', 'dm-kcs-kb' ); ?>
+                <p style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
+                    <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'edit.php?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&action=dm_kcs_kb_export_zip' ), 'dm_kcs_kb_export_zip_nonce' ) ); ?>" class="button button-primary button-large">
+                        <?php esc_html_e( 'Export Full Package (CSV + Images ZIP)', 'dm-kcs-kb' ); ?>
+                    </a>
+                    <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'edit.php?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&action=dm_kcs_kb_export' ), 'dm_kcs_kb_export_nonce' ) ); ?>" class="button button-secondary button-large">
+                        <?php esc_html_e( 'Export CSV Only', 'dm-kcs-kb' ); ?>
                     </a>
                 </p>
             </div>
 
             <div class="kcs-dashboard-section" style="background: #ffffff; border: 1px solid #ccd0d4; padding: 25px 30px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                <h3><?php esc_html_e( 'Import Articles', 'dm-kcs-kb' ); ?></h3>
+                <h3><?php esc_html_e( 'Import Articles & Media', 'dm-kcs-kb' ); ?></h3>
                 <p class="description" style="font-size: 13px; line-height: 1.5; color: #50575e;">
-                    <?php esc_html_e( 'Upload a CSV spreadsheet matching our columns to bulk-import historical support records. All incoming rich-text values are strictly scrubbed on saving to guarantee standard styling consistency.', 'dm-kcs-kb' ); ?>
+                    <?php esc_html_e( 'Upload either a .csv spreadsheet or an exported .zip package. Bundled ZIP images (and remote image URLs) are automatically imported into each article’s dedicated /wp-content/uploads/kcs-articles/{article-id}/ folder.', 'dm-kcs-kb' ); ?>
                 </p>
                 
                 <div style="background: #f0f6fc; padding: 16px 20px; margin: 20px 0; border-radius: 6px; border-left: 4px solid #0a4b78; font-size: 13px; line-height: 1.6;">
                     <strong><?php esc_html_e( 'Required Header Order / Format:', 'dm-kcs-kb' ); ?></strong><br>
                     <code style="background: rgba(0,0,0,0.04); padding: 3px 6px; border-radius: 3px; display: inline-block; margin-top: 5px; font-family: Consolas, Monaco, monospace; word-break: break-all;">Article ID, Title, Author (Username), Date Created, Categories, Issue, Environment, Cause, Resolution, Keywords, Status</code><br>
                     <span style="display: block; margin-top: 8px; color: #50575e; font-size: 12px;">
-                    <?php esc_html_e( 'Note: "Article ID" can be left blank for new entries, but must match an existing post ID to update active articles.', 'dm-kcs-kb' ); ?>
+                        <?php esc_html_e( 'Note: "Article ID" can be left blank for new entries, but must match an existing post ID to update active articles.', 'dm-kcs-kb' ); ?>
                     </span>
                 </div>
 
@@ -74,10 +76,10 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                     <table class="form-table" role="presentation" style="margin-top: 0;">
                         <tr>
                             <th scope="row" style="padding-left: 0; width: 250px;">
-                                <label for="dm_kcs_kb_csv_file"><?php esc_html_e( 'Select CSV File', 'dm-kcs-kb' ); ?></label>
+                                <label for="dm_kcs_kb_csv_file"><?php esc_html_e( 'Select CSV or ZIP Package', 'dm-kcs-kb' ); ?></label>
                             </th>
                             <td style="padding-left: 0;">
-                                <input type="file" name="dm_kcs_kb_csv_file" id="dm_kcs_kb_csv_file" accept=".csv" required />
+                                <input type="file" name="dm_kcs_kb_csv_file" id="dm_kcs_kb_csv_file" accept=".csv,.zip" required />
                             </td>
                         </tr>
                         <tr>
@@ -86,22 +88,21 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                             </th>
                             <td style="padding-left: 0;">
                                 <input type="checkbox" name="dm_kcs_kb_import_overwrite" id="dm_kcs_kb_import_overwrite" value="1" checked />
-                                    <span class="description" style="display: block; margin-top: 4px;">
-                                    <?php esc_html_e( 'Overwrite existing articles if a matching Article ID is found. If unchecked, rows with matching IDs will be ignored or safely imported as duplicates.', 'dm-kcs-kb' ); ?>
+                                <span class="description" style="display: block; margin-top: 4px;">
+                                    <?php esc_html_e( 'Overwrite existing articles if a matching Article ID is found. If unchecked, rows with matching IDs will be imported as new articles.', 'dm-kcs-kb' ); ?>
                                 </span>
                             </td>
                         </tr>
                     </table>
 
                     <p class="submit" style="margin-bottom: 0; padding-bottom: 0; margin-top: 25px;">
-                        <input type="submit" name="dm_kcs_kb_import_submit" id="submit" class="button button-primary button-large" value="<?php esc_attr_e( 'Import CSV Data', 'dm-kcs-kb' ); ?>" />
+                        <input type="submit" name="dm_kcs_kb_import_submit" id="submit" class="button button-primary button-large" value="<?php esc_attr_e( 'Import Articles', 'dm-kcs-kb' ); ?>" />
                     </p>
                 </form>
             </div>
 
         <?php elseif ( $active_tab === 'about_kcs' ) : ?>
 
-            <!-- Educational About Section -->
             <div class="kcs-dashboard-section" style="background: #ffffff; border: 1px solid #ccd0d4; padding: 30px 40px; margin-bottom: 24px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); line-height: 1.6;">
                 <h3 style="font-size: 20px; margin-top: 0; margin-bottom: 15px; color: #1d2327; font-weight: 600;">
                     <?php esc_html_e( 'What is Knowledge-Centered Success (KCS®)?', 'dm-kcs-kb' ); ?>
@@ -132,9 +133,7 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                 </p>
             </div>
 
-            <!-- Heartfelt Memorial/Dedication Block -->
             <div class="kcs-dashboard-section kcs-dedication-block" style="background: #faf9f6; border: 1px solid #e1dbcf; padding: 35px 40px; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); position: relative; overflow: hidden; line-height: 1.6;">
-                <!-- Subtle gold background border accent -->
                 <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #c5a059;"></div>
                 
                 <h3 style="font-size: 18px; margin-top: 0; margin-bottom: 12px; color: #856404; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
