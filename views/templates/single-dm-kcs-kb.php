@@ -1,13 +1,40 @@
 <?php 
 /**
  * Custom template for displaying a single KCS Article.
- * We use get_header() and get_footer() to maintain theme shell, 
- * but control the internal rendering completely.
- *
- * This fallback template utilizes an adaptive CSS Variable design system
- * to ensure legibility on generic third-party themes.
+ * Supports both Classic Themes (get_header/get_footer) and Modern Block Themes (Twenty Twenty-Five).
  */
-get_header(); 
+$is_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_theme();
+$block_header   = '';
+$block_footer   = '';
+
+if ( $is_block_theme ) {
+    // Pre-render block template parts BEFORE wp_head() so WordPress registers
+    // all Interactivity API import maps (@wordpress/interactivity) and block styles in <head>.
+    ob_start();
+    block_template_part( 'header' );
+    $block_header = ob_get_clean();
+
+    ob_start();
+    block_template_part( 'footer' );
+    $block_footer = ob_get_clean();
+    ?>
+    <!doctype html>
+    <html <?php language_attributes(); ?>>
+    <head>
+        <meta charset="<?php bloginfo( 'charset' ); ?>">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <?php wp_head(); ?>
+    </head>
+    <body <?php body_class(); ?>>
+    <?php wp_body_open(); ?>
+    <div class="wp-site-blocks">
+        <header class="wp-block-template-part">
+            <?php echo $block_header; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        </header>
+    <?php
+} else {
+    get_header();
+}
 
 // Fetch options once outside the loop
 $options = get_option( 'dm_kcs_kb_options', array() );
@@ -221,5 +248,17 @@ while ( have_posts() ) :
 <?php 
 endwhile;
 
-get_footer(); 
+if ( $is_block_theme ) {
+    ?>
+        <footer class="wp-block-template-part">
+            <?php echo $block_footer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        </footer>
+    </div><!-- .wp-site-blocks -->
+    <?php wp_footer(); ?>
+    </body>
+    </html>
+    <?php
+} else {
+    get_footer();
+}
 ?>
