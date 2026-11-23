@@ -43,6 +43,18 @@ if( !class_exists( 'DM_KCS_KB' )){
             add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_styles' ), 999 );
             add_filter( 'single_template', array( $this, 'load_custom_single_template' ) );
             add_filter( 'archive_template', array( $this, 'load_custom_archive_template' ) );
+            add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( $this, 'add_plugin_action_links' ) );
+        }
+
+        public function add_plugin_action_links( $links ) {
+            $settings_url  = admin_url( 'edit.php?post_type=dm-kcs-kb&page=dm_kcs_kb_admin' );
+            $settings_link = sprintf(
+                '<a href="%s">%s</a>',
+                esc_url( $settings_url ),
+                esc_html__( 'Settings', 'dm-kcs-kb' )
+            );
+            array_unshift( $links, $settings_link );
+            return $links;
         }
 
         public function init_plugin() {
@@ -73,12 +85,7 @@ if( !class_exists( 'DM_KCS_KB' )){
         }
 
         public function register_kcs_meta() {
-            $meta_keys = array(
-                'dm_kcs_kb_issue', 
-                'dm_kcs_kb_environment', 
-                'dm_kcs_kb_cause', 
-                'dm_kcs_kb_resolution'
-            );
+            $meta_keys = array('dm_kcs_kb_issue', 'dm_kcs_kb_environment', 'dm_kcs_kb_cause', 'dm_kcs_kb_resolution');
             foreach ( $meta_keys as $key ) {
                 register_post_meta( 'dm-kcs-kb', $key, array(
                     'show_in_rest' => true,
@@ -89,11 +96,6 @@ if( !class_exists( 'DM_KCS_KB' )){
             }
         }
 
-                /**
-         * Updated Menu Logic:
-         * Restructured to mount submenus under the native KCS Article List parent to avoid access conflicts.
-         * Leverages specific custom KCS capabilities to govern admin-side access.
-         */
         public function add_menu(){
             // The Main Parent Menu points natively to the Article list, accessible by any user role with 'edit_articles'
             add_menu_page( 
