@@ -154,7 +154,7 @@ if ( isset( $_POST['submitted'] ) && isset( $_POST['dm_kcs_kb_nonce'] ) ) {
 $category_list    = get_the_term_list( $post_id, 'dm-kcs-kb-categories', '', ', ' );
 $keyword_list     = get_the_term_list( $post_id, 'dm-kcs-kb-tags', '', ', ' );
 
-$curr_title       = isset( $_POST['dm_kcs_kb_title'] ) ? wp_unslash( $_POST['dm_kcs_kb_title'] ) : get_the_title( $post_id );
+$curr_title       = isset( $_POST['dm_kcs_kb_title'] ) ? wp_unslash( $_POST['dm_kcs_kb_title'] ) : $post_to_edit->post_title;
 $curr_issue       = isset( $_POST['dm_kcs_kb_issue'] ) ? wp_unslash( $_POST['dm_kcs_kb_issue'] ) : get_post_meta( $post_id, 'dm_kcs_kb_issue', true );
 $curr_environment = isset( $_POST['dm_kcs_kb_environment'] ) ? wp_unslash( $_POST['dm_kcs_kb_environment'] ) : get_post_meta( $post_id, 'dm_kcs_kb_environment', true );
 $curr_cause       = isset( $_POST['dm_kcs_kb_cause'] ) ? wp_unslash( $_POST['dm_kcs_kb_cause'] ) : get_post_meta( $post_id, 'dm_kcs_kb_cause', true );

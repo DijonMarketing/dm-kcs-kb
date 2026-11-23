@@ -145,6 +145,15 @@ if( ! class_exists( 'DM_KCS_KB_Post_Type' )){
                 return $title;
             }
 
+            if ( strpos( $title, 'kcs-title-flag' ) !== false ) {
+                return $title;
+            }
+
+            global $post;
+            if ( is_a( $post, 'WP_Post' ) && ( has_shortcode( $post->post_content, 'dm_kcs_kb_edit' ) || has_shortcode( $post->post_content, 'dm_kcs_kb_add' ) ) ) {
+                return $title;
+            }
+
             if ( get_post_type( $post_id ) !== 'dm-kcs-kb' ) {
                 return $title;
             }
