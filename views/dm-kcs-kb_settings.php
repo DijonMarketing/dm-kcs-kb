@@ -8,7 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-$active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'general_settings';
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Tab navigation query parameter on admin settings page.
+$dm_kcs_kb_active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : 'general_settings';
 ?>
 <div class="wrap" style="max-width: 1100px;">
     <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
@@ -16,19 +17,19 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
     <?php settings_errors( 'dm_kcs_kb_import_messages' ); ?>
 
     <h2 class="nav-tab-wrapper" style="margin-bottom: 24px;">
-        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=general_settings" class="nav-tab <?php echo $active_tab === 'general_settings' ? 'nav-tab-active' : ''; ?>">
+        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=general_settings" class="nav-tab <?php echo $dm_kcs_kb_active_tab === 'general_settings' ? 'nav-tab-active' : ''; ?>">
             <?php esc_html_e( 'General Settings', 'dm-kcs-kb' ); ?>
         </a>
-        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=import_export" class="nav-tab <?php echo $active_tab === 'import_export' ? 'nav-tab-active' : ''; ?>">
+        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=import_export" class="nav-tab <?php echo $dm_kcs_kb_active_tab === 'import_export' ? 'nav-tab-active' : ''; ?>">
             <?php esc_html_e( 'CSV & Media Import / Export', 'dm-kcs-kb' ); ?>
         </a>
-        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=about_kcs" class="nav-tab <?php echo $active_tab === 'about_kcs' ? 'nav-tab-active' : ''; ?>">
+        <a href="?post_type=dm-kcs-kb&page=dm_kcs_kb_admin&tab=about_kcs" class="nav-tab <?php echo $dm_kcs_kb_active_tab === 'about_kcs' ? 'nav-tab-active' : ''; ?>">
             <?php esc_html_e( 'About KCS & Dedication', 'dm-kcs-kb' ); ?>
         </a>
     </h2>
 
     <div class="kcs-tab-content-container" style="margin-top: 10px;">
-        <?php if ( $active_tab === 'general_settings' ) : ?>
+        <?php if ( $dm_kcs_kb_active_tab === 'general_settings' ) : ?>
             
             <form action="options.php" method="post" class="kcs-admin-settings-form">
                 <?php
@@ -38,7 +39,7 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                 ?>
             </form>
 
-        <?php elseif ( $active_tab === 'import_export' ) : ?>
+        <?php elseif ( $dm_kcs_kb_active_tab === 'import_export' ) : ?>
 
             <div class="kcs-dashboard-section" style="background: #ffffff; border: 1px solid #ccd0d4; padding: 25px 30px; margin-bottom: 24px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
                 <h3><?php esc_html_e( 'Export Articles & Media', 'dm-kcs-kb' ); ?></h3>
@@ -64,9 +65,9 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                 
                 <div style="background: #f0f6fc; padding: 16px 20px; margin: 20px 0; border-radius: 6px; border-left: 4px solid #0a4b78; font-size: 13px; line-height: 1.6;">
                     <strong><?php esc_html_e( 'Required Header Order / Format:', 'dm-kcs-kb' ); ?></strong><br>
-                    <code style="background: rgba(0,0,0,0.04); padding: 3px 6px; border-radius: 3px; display: inline-block; margin-top: 5px; font-family: Consolas, Monaco, monospace; word-break: break-all;">Article ID, Title, Author (Username), Date Created, Categories, Issue, Environment, Cause, Resolution, Keywords, Status</code><br>
+                    <code style="background: rgba(0,0,0,0.04); padding: 3px 6px; border-radius: 3px; display: inline-block; margin-top: 5px; font-family: Consolas, Monaco, monospace; word-break: break-all;">Article ID, Title, Author (Username), Date Created, Categories, Issue, Environment, Cause, Resolution, Keywords, Status, Flagged</code><br>
                     <span style="display: block; margin-top: 8px; color: #50575e; font-size: 12px;">
-                        <?php esc_html_e( 'Note: "Article ID" can be left blank for new entries, but must match an existing post ID to update active articles.', 'dm-kcs-kb' ); ?>
+                        <?php esc_html_e( 'Note: "Article ID" can be left blank for new entries, but must match an existing post ID to update active articles. "Flagged" accepts 1 (flagged for review) or 0 (unflagged).', 'dm-kcs-kb' ); ?>
                     </span>
                 </div>
 
@@ -101,7 +102,7 @@ $active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'gen
                 </form>
             </div>
 
-        <?php elseif ( $active_tab === 'about_kcs' ) : ?>
+        <?php elseif ( $dm_kcs_kb_active_tab === 'about_kcs' ) : ?>
 
             <div class="kcs-dashboard-section" style="background: #ffffff; border: 1px solid #ccd0d4; padding: 30px 40px; margin-bottom: 24px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); line-height: 1.6;">
                 <h3 style="font-size: 20px; margin-top: 0; margin-bottom: 15px; color: #1d2327; font-weight: 600;">

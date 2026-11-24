@@ -1,137 +1,95 @@
 <?php
-    // Retrieve existing meta values
-    $issue       = get_post_meta( $post->ID, 'dm_kcs_kb_issue', true );
-    $environment = get_post_meta( $post->ID, 'dm_kcs_kb_environment', true );
-    $cause       = get_post_meta( $post->ID, 'dm_kcs_kb_cause', true );
-    $resolution  = get_post_meta( $post->ID, 'dm_kcs_kb_resolution', true );
+/**
+ * Metabox View for KCS Article CPT in wp-admin.
+ */
 
-    // Retrieve terms from keywords tags taxonomy
-    $keywords_terms = get_the_terms( $post->ID, 'dm-kcs-kb-tags' );
-    $keywords       = ( $keywords_terms && ! is_wp_error( $keywords_terms ) ) ? implode( ', ', wp_list_pluck( $keywords_terms, 'name' ) ) : '';
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
 
+$dm_kcs_kb_options           = get_option( 'dm_kcs_kb_options', array() );
+$dm_kcs_kb_issue_label       = ! empty( $dm_kcs_kb_options['dm_kcs_kb_issue_label'] ) ? $dm_kcs_kb_options['dm_kcs_kb_issue_label'] : __( 'Issue', 'dm-kcs-kb' );
+$dm_kcs_kb_environment_label = ! empty( $dm_kcs_kb_options['dm_kcs_kb_environment_label'] ) ? $dm_kcs_kb_options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
+$dm_kcs_kb_cause_label       = ! empty( $dm_kcs_kb_options['dm_kcs_kb_cause_label'] ) ? $dm_kcs_kb_options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
+$dm_kcs_kb_resolution_label  = ! empty( $dm_kcs_kb_options['dm_kcs_kb_resolution_label'] ) ? $dm_kcs_kb_options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
+$dm_kcs_kb_keywords_label    = ! empty( $dm_kcs_kb_options['dm_kcs_kb_keywords_label'] ) ? $dm_kcs_kb_options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb' );
 
-    // Fetch plugin settings to use custom labels
-    $options = get_option( 'dm_kcs_kb_options', array() );
-    if ( ! is_array( $options ) ) {
-        $options = array();
-    }
+$dm_kcs_kb_issue       = get_post_meta( $post->ID, 'dm_kcs_kb_issue', true );
+$dm_kcs_kb_environment = get_post_meta( $post->ID, 'dm_kcs_kb_environment', true );
+$dm_kcs_kb_cause       = get_post_meta( $post->ID, 'dm_kcs_kb_cause', true );
+$dm_kcs_kb_resolution  = get_post_meta( $post->ID, 'dm_kcs_kb_resolution', true );
+$dm_kcs_kb_is_flagged  = get_post_meta( $post->ID, '_dm_kcs_kb_flagged', true ) === '1';
 
-    // Determine Labels (fallback to defaults if setting is empty)
-    $issue_label       = ! empty( $options['dm_kcs_kb_issue_label'] ) ? $options['dm_kcs_kb_issue_label'] : __( 'Issue', 'dm-kcs-kb' );
-    $environment_label = ! empty( $options['dm_kcs_kb_environment_label'] ) ? $options['dm_kcs_kb_environment_label'] : __( 'Environment', 'dm-kcs-kb' );
-    $cause_label       = ! empty( $options['dm_kcs_kb_cause_label'] ) ? $options['dm_kcs_kb_cause_label'] : __( 'Cause', 'dm-kcs-kb' );
-    $resolution_label  = ! empty( $options['dm_kcs_kb_resolution_label'] ) ? $options['dm_kcs_kb_resolution_label'] : __( 'Resolution', 'dm-kcs-kb' );
-    $keywords_label    = ! empty( $options['dm_kcs_kb_keywords_label'] ) ? $options['dm_kcs_kb_keywords_label'] : __( 'Keywords', 'dm-kcs-kb' );
+$dm_kcs_kb_keyword_terms = get_the_terms( $post->ID, 'dm-kcs-kb-tags' );
+$dm_kcs_kb_keywords_val  = ( $dm_kcs_kb_keyword_terms && ! is_wp_error( $dm_kcs_kb_keyword_terms ) ) ? implode( ', ', wp_list_pluck( $dm_kcs_kb_keyword_terms, 'name' ) ) : '';
 
-    // Determine Required flags (for a visual indicator in the admin UI)
-    $req_html          = ' <span style="color: #d63638;" title="' . esc_attr__( 'Required for publication', 'dm-kcs-kb' ) . '">*</span>';
-    $issue_req         = ! empty( $options['dm_kcs_kb_issue_required'] ) ? $req_html : '';
-    $environment_req   = ! empty( $options['dm_kcs_kb_environment_required'] ) ? $req_html : '';
-    $cause_req         = ! empty( $options['dm_kcs_kb_cause_required'] ) ? $req_html : '';
-    $resolution_req    = ! empty( $options['dm_kcs_kb_resolution_required'] ) ? $req_html : '';
-
-    // Create a robust link to the frontend editing page
-    $edit_link = esc_url( home_url( '/edit-article/?post=' . $post->ID ) );
+$dm_kcs_kb_editor_settings = array(
+    'media_buttons' => true,
+    'tinymce'       => array(
+        'toolbar1'      => 'bold,italic,bullist,numlist,link,unlink,image,undo,redo,removeformat',
+        'toolbar2'      => '',
+        'paste_as_text' => true,
+    ),
+    'quicktags'     => array( 'buttons' => 'strong,em,link,img,ul,ol,li,close' ),
+);
 ?>
-
-<p class="description">
-    <?php 
-    // Properly localize the notice and inject the dynamic link securely
-    printf(
-        /* translators: %s is the URL to the frontend edit page. */
-        wp_kses_post( __( '<strong>Note:</strong> It is not recommended to edit KCS articles directly from these metadata boxes. Instead use the <a href="%s">edit page</a> which presents this in a WYSIWYG editor.', 'dm-kcs-kb' ) ),
-        $edit_link
-    ); 
-    ?>
-</p>
-
-<!-- Use standard WP function for nonces, placed outside the table structure for valid HTML -->
-<?php wp_nonce_field( 'dm_kcs_kb_nonce', 'dm_kcs_kb_nonce' ); ?>
+<input type="hidden" name="dm_kcs_kb_nonce" value="<?php echo esc_attr( wp_create_nonce( 'dm_kcs_kb_nonce' ) ); ?>" />
 
 <table class="form-table dm-kcs-kb-metabox">
     <tr>
-        <th>
-            <label for="dm_kcs_kb_issue">
-                <?php echo esc_html( $issue_label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php echo $issue_req; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            </label>
-        </th>
+        <th><label for="_dm_kcs_kb_flagged"><?php esc_html_e( 'Review Flag', 'dm-kcs-kb' ); ?></label></th>
         <td>
-            <textarea
-                rows="5"
-                cols="100"
-                name="dm_kcs_kb_issue"
-                id="dm_kcs_kb_issue"
-                class="kcs-issue large-text"
-            ><?php echo esc_textarea( $issue ); ?></textarea>
+            <label>
+                <input type="checkbox" name="_dm_kcs_kb_flagged" id="_dm_kcs_kb_flagged" value="1" <?php checked( $dm_kcs_kb_is_flagged ); ?> />
+                <?php esc_html_e( 'Flag this article for KCS review', 'dm-kcs-kb' ); ?>
+            </label>
         </td>
     </tr>
     <tr>
-        <th>
-            <label for="dm_kcs_kb_environment">
-                <?php echo esc_html( $environment_label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php echo $environment_req; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            </label>
-        </th>
+        <th><label for="dm_kcs_kb_issue"><?php echo esc_html( $dm_kcs_kb_issue_label ); ?></label></th>
         <td>
-            <textarea
-                rows="5"
-                cols="100"
-                name="dm_kcs_kb_environment"
-                id="dm_kcs_kb_environment"
-                class="kcs-environment large-text"
-            ><?php echo esc_textarea( $environment ); ?></textarea>
+            <?php
+            $dm_kcs_kb_issue_editor                  = $dm_kcs_kb_editor_settings;
+            $dm_kcs_kb_issue_editor['textarea_rows'] = 6;
+            wp_editor( (string) $dm_kcs_kb_issue, 'dm_kcs_kb_issue', $dm_kcs_kb_issue_editor );
+            ?>
         </td>
     </tr>
     <tr>
-        <th>
-            <label for="dm_kcs_kb_cause">
-                <?php echo esc_html( $cause_label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php echo $cause_req; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            </label>
-        </th>
+        <th><label for="dm_kcs_kb_environment"><?php echo esc_html( $dm_kcs_kb_environment_label ); ?></label></th>
         <td>
-            <textarea
-                rows="5"
-                cols="100"
-                name="dm_kcs_kb_cause"
-                id="dm_kcs_kb_cause"
-                class="kcs-cause large-text"
-            ><?php echo esc_textarea( $cause ); ?></textarea>
+            <?php
+            $dm_kcs_kb_env_editor                  = $dm_kcs_kb_editor_settings;
+            $dm_kcs_kb_env_editor['textarea_rows'] = 4;
+            wp_editor( (string) $dm_kcs_kb_environment, 'dm_kcs_kb_environment', $dm_kcs_kb_env_editor );
+            ?>
         </td>
     </tr>
     <tr>
-        <th>
-            <label for="dm_kcs_kb_resolution">
-                <?php echo esc_html( $resolution_label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php echo $resolution_req; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            </label>
-        </th>
+        <th><label for="dm_kcs_kb_cause"><?php echo esc_html( $dm_kcs_kb_cause_label ); ?></label></th>
         <td>
-            <textarea
-                rows="5"
-                cols="100"
-                name="dm_kcs_kb_resolution"
-                id="dm_kcs_kb_resolution"
-                class="kcs-resolution large-text"
-            ><?php echo esc_textarea( $resolution ); ?></textarea>
+            <?php
+            $dm_kcs_kb_cause_editor                  = $dm_kcs_kb_editor_settings;
+            $dm_kcs_kb_cause_editor['textarea_rows'] = 4;
+            wp_editor( (string) $dm_kcs_kb_cause, 'dm_kcs_kb_cause', $dm_kcs_kb_cause_editor );
+            ?>
         </td>
     </tr>
     <tr>
-        <th>
-            <label for="dm_kcs_kb_keywords">
-                <?php echo esc_html( $keywords_label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            </label>
-        </th>
+        <th><label for="dm_kcs_kb_resolution"><?php echo esc_html( $dm_kcs_kb_resolution_label ); ?></label></th>
         <td>
-            <textarea
-                rows="3"
-                cols="100"
-                name="dm_kcs_kb_keywords"
-                id="dm_kcs_kb_keywords"
-                class="kcs-keywords large-text"
-            ><?php echo esc_textarea( $keywords ); ?></textarea>
-            <p class="description"><?php esc_html_e( 'These terms are managed natively as a tag taxonomy to organize search indices cleanly.', 'dm-kcs-kb' ); ?></p>
+            <?php
+            $dm_kcs_kb_res_editor                  = $dm_kcs_kb_editor_settings;
+            $dm_kcs_kb_res_editor['textarea_rows'] = 6;
+            wp_editor( (string) $dm_kcs_kb_resolution, 'dm_kcs_kb_resolution', $dm_kcs_kb_res_editor );
+            ?>
+        </td>
+    </tr>
+    <tr>
+        <th><label for="dm_kcs_kb_keywords"><?php echo esc_html( $dm_kcs_kb_keywords_label ); ?></label></th>
+        <td>
+            <input type="text" name="dm_kcs_kb_keywords" id="dm_kcs_kb_keywords" class="regular-text" value="<?php echo esc_attr( $dm_kcs_kb_keywords_val ); ?>" />
+            <p class="description"><?php esc_html_e( 'Comma-separated search keywords.', 'dm-kcs-kb' ); ?></p>
         </td>
     </tr>
 </table>

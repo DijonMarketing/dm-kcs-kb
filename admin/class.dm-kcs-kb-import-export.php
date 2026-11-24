@@ -13,11 +13,17 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
             add_action( 'admin_init', array( $this, 'handle_import' ) );
         }
 
-        /**
-         * Uses the centralized strict HTML whitelist (which permits <img>, <figure>, <figcaption>).
-         */
         private function get_strict_html_whitelist() {
             return DM_KCS_KB_Post_Type::get_strict_html_whitelist();
+        }
+
+        private function get_filesystem() {
+            if ( ! function_exists( 'WP_Filesystem' ) ) {
+                require_once ABSPATH . 'wp-admin/includes/file.php';
+            }
+            WP_Filesystem();
+            global $wp_filesystem;
+            return $wp_filesystem;
         }
 
         /**
@@ -28,7 +34,8 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 return;
             }
 
-            if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'dm_kcs_kb_export_nonce' ) ) {
+            $nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+            if ( ! wp_verify_nonce( $nonce, 'dm_kcs_kb_export_nonce' ) ) {
                 wp_die( esc_html__( 'Security check failed.', 'dm-kcs-kb' ) );
             }
 
@@ -36,27 +43,28 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 wp_die( esc_html__( 'You do not have permission to export articles.', 'dm-kcs-kb' ) );
             }
 
+            $csv_content = $this->build_articles_csv_string();
+
             header( 'Content-Type: text/csv; charset=utf-8' );
-            header( 'Content-Disposition: attachment; filename=kcs-knowledgebase-export-' . date( 'Y-m-d' ) . '.csv' );
+            header( 'Content-Disposition: attachment; filename=kcs-knowledgebase-export-' . gmdate( 'Y-m-d' ) . '.csv' );
             header( 'Pragma: no-cache' );
             header( 'Expires: 0' );
 
-            $output = fopen( 'php://output', 'w' );
-            $this->write_articles_to_csv_stream( $output );
-            fclose( $output );
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw UTF-8 CSV download stream.
+            echo $csv_content;
             exit;
         }
 
         /**
-         * Exports a portable ZIP archive containing kcs-articles.csv + images/{article-id}/ folders
-         * with relative image paths so articles and screenshots migrate cleanly between environments.
+         * Exports a portable ZIP archive containing kcs-articles.csv + images/{article-id}/ folders.
          */
         public function handle_zip_export() {
             if ( ! isset( $_GET['action'] ) || $_GET['action'] !== 'dm_kcs_kb_export_zip' ) {
                 return;
             }
 
-            if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'dm_kcs_kb_export_zip_nonce' ) ) {
+            $nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+            if ( ! wp_verify_nonce( $nonce, 'dm_kcs_kb_export_zip_nonce' ) ) {
                 wp_die( esc_html__( 'Security check failed.', 'dm-kcs-kb' ) );
             }
 
@@ -68,20 +76,19 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 wp_die( esc_html__( 'PHP ZipArchive extension is not enabled on this server.', 'dm-kcs-kb' ) );
             }
 
-            $uploads     = wp_upload_dir();
-            $base_dir    = $uploads['basedir'];
-            $base_url    = $uploads['baseurl'];
-            $tmp_zip     = wp_tempnam( 'kcs-kb-package' );
-            $zip         = new ZipArchive();
+            $uploads  = wp_upload_dir();
+            $base_dir = $uploads['basedir'];
+            $base_url = $uploads['baseurl'];
+            $tmp_zip  = wp_tempnam( 'kcs-kb-package' );
+            $zip      = new ZipArchive();
 
             if ( $zip->open( $tmp_zip, ZipArchive::CREATE | ZipArchive::OVERWRITE ) !== true ) {
                 wp_die( esc_html__( 'Could not create temporary ZIP package.', 'dm-kcs-kb' ) );
             }
 
-            $csv_stream = fopen( 'php://temp', 'r+' );
             $bundled_images = array();
 
-            $this->write_articles_to_csv_stream( $csv_stream, function( $html, $article_id ) use ( $base_dir, $base_url, &$bundled_images ) {
+            $csv_contents = $this->build_articles_csv_string( function( $html, $article_id ) use ( $base_dir, $base_url, &$bundled_images ) {
                 if ( stripos( $html, '<img' ) === false ) {
                     return $html;
                 }
@@ -103,10 +110,6 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 }, $html );
             } );
 
-            rewind( $csv_stream );
-            $csv_contents = stream_get_contents( $csv_stream );
-            fclose( $csv_stream );
-
             $zip->addFromString( 'kcs-articles.csv', $csv_contents );
 
             foreach ( $bundled_images as $zip_path => $local_path ) {
@@ -115,24 +118,42 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
 
             $zip->close();
 
+            $wp_filesystem = $this->get_filesystem();
+            $zip_binary    = $wp_filesystem ? $wp_filesystem->get_contents( $tmp_zip ) : '';
+
             header( 'Content-Type: application/zip' );
-            header( 'Content-Disposition: attachment; filename=kcs-knowledgebase-package-' . date( 'Y-m-d' ) . '.zip' );
-            header( 'Content-Length: ' . filesize( $tmp_zip ) );
+            header( 'Content-Disposition: attachment; filename=kcs-knowledgebase-package-' . gmdate( 'Y-m-d' ) . '.zip' );
+            header( 'Content-Length: ' . strlen( $zip_binary ) );
             header( 'Pragma: no-cache' );
             header( 'Expires: 0' );
 
-            readfile( $tmp_zip );
-            @unlink( $tmp_zip );
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary ZIP archive download stream.
+            echo $zip_binary;
+            wp_delete_file( $tmp_zip );
             exit;
         }
 
         /**
-         * Shared helper to write KCS articles into any open CSV stream.
+         * Escapes a single CSV field according to RFC 4180.
          */
-        private function write_articles_to_csv_stream( $output, $field_transformer = null ) {
-            fprintf( $output, chr(0xEF).chr(0xBB).chr(0xBF) );
+        private function encode_csv_row( $fields ) {
+            $escaped = array();
+            foreach ( $fields as $field ) {
+                $str = (string) $field;
+                if ( preg_match( '/[",\r\n]/', $str ) ) {
+                    $str = '"' . str_replace( '"', '""', $str ) . '"';
+                }
+                $escaped[] = $str;
+            }
+            return implode( ',', $escaped ) . "\r\n";
+        }
 
-            fputcsv( $output, array(
+        /**
+         * Builds the complete UTF-8 BOM CSV string in memory without direct file stream calls.
+         */
+        private function build_articles_csv_string( $field_transformer = null ) {
+            $csv  = "\xEF\xBB\xBF";
+            $csv .= $this->encode_csv_row( array(
                 'Article ID',
                 'Title',
                 'Author (Username)',
@@ -143,7 +164,8 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 'Cause',
                 'Resolution',
                 'Keywords',
-                'Status'
+                'Status',
+                'Flagged',
             ) );
 
             $articles = get_posts( array(
@@ -151,18 +173,18 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 'post_status'    => array( 'publish', 'pending', 'draft' ),
                 'posts_per_page' => -1,
                 'orderby'        => 'ID',
-                'order'          => 'ASC'
+                'order'          => 'ASC',
             ) );
 
             foreach ( $articles as $article ) {
                 $categories_list = '';
-                $cat_terms = get_the_terms( $article->ID, 'dm-kcs-kb-categories' );
+                $cat_terms       = get_the_terms( $article->ID, 'dm-kcs-kb-categories' );
                 if ( $cat_terms && ! is_wp_error( $cat_terms ) ) {
                     $categories_list = implode( ', ', wp_list_pluck( $cat_terms, 'name' ) );
                 }
 
                 $keywords_list = '';
-                $kw_terms = get_the_terms( $article->ID, 'dm-kcs-kb-tags' );
+                $kw_terms      = get_the_terms( $article->ID, 'dm-kcs-kb-tags' );
                 if ( $kw_terms && ! is_wp_error( $kw_terms ) ) {
                     $keywords_list = implode( ', ', wp_list_pluck( $kw_terms, 'name' ) );
                 }
@@ -180,8 +202,9 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 }
 
                 $author_name = get_the_author_meta( 'user_login', $article->post_author );
+                $is_flagged  = ( get_post_meta( $article->ID, '_dm_kcs_kb_flagged', true ) === '1' ) ? '1' : '0';
 
-                fputcsv( $output, array(
+                $csv .= $this->encode_csv_row( array(
                     $article->ID,
                     $article->post_title,
                     $author_name,
@@ -192,21 +215,24 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                     $cause,
                     $resolution,
                     $keywords_list,
-                    $article->post_status
+                    $article->post_status,
+                    $is_flagged,
                 ) );
             }
+
+            return $csv;
         }
 
         /**
-         * Processes an uploaded CSV file or ZIP Package (kcs-articles.csv + images/ folder)
-         * and stores imported images inside /wp-content/uploads/kcs-articles/{post_id}/.
+         * Processes an uploaded CSV file or ZIP Package (kcs-articles.csv + images/ folder).
          */
         public function handle_import() {
             if ( ! isset( $_POST['dm_kcs_kb_import_submit'] ) ) {
                 return;
             }
 
-            if ( ! isset( $_POST['dm_kcs_kb_import_nonce'] ) || ! wp_verify_nonce( $_POST['dm_kcs_kb_import_nonce'], 'dm_kcs_kb_import_action' ) ) {
+            $nonce = isset( $_POST['dm_kcs_kb_import_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['dm_kcs_kb_import_nonce'] ) ) : '';
+            if ( ! wp_verify_nonce( $nonce, 'dm_kcs_kb_import_action' ) ) {
                 add_settings_error( 'dm_kcs_kb_import_messages', 'import_nonce_error', esc_html__( 'Security check failed. Please try again.', 'dm-kcs-kb' ), 'error' );
                 return;
             }
@@ -216,17 +242,24 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 return;
             }
 
-            if ( empty( $_FILES['dm_kcs_kb_csv_file']['tmp_name'] ) ) {
+            if ( empty( $_FILES['dm_kcs_kb_csv_file']['tmp_name'] ) || empty( $_FILES['dm_kcs_kb_csv_file']['name'] ) ) {
                 add_settings_error( 'dm_kcs_kb_import_messages', 'import_file_error', esc_html__( 'Please upload a valid CSV or ZIP package file.', 'dm-kcs-kb' ), 'error' );
                 return;
             }
 
-            $uploaded_tmp  = $_FILES['dm_kcs_kb_csv_file']['tmp_name'];
-            $uploaded_name = sanitize_file_name( $_FILES['dm_kcs_kb_csv_file']['name'] );
-            $ext           = strtolower( pathinfo( $uploaded_name, PATHINFO_EXTENSION ) );
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary upload file path validated via is_uploaded_file().
+            $uploaded_tmp  = wp_unslash( $_FILES['dm_kcs_kb_csv_file']['tmp_name'] );
+            $uploaded_name = sanitize_file_name( wp_unslash( $_FILES['dm_kcs_kb_csv_file']['name'] ) );
 
-            $extract_dir = '';
-            $csv_path    = $uploaded_tmp;
+            if ( ! is_uploaded_file( $uploaded_tmp ) ) {
+                add_settings_error( 'dm_kcs_kb_import_messages', 'import_upload_error', esc_html__( 'Invalid file upload.', 'dm-kcs-kb' ), 'error' );
+                return;
+            }
+
+            $ext           = strtolower( pathinfo( $uploaded_name, PATHINFO_EXTENSION ) );
+            $extract_dir   = '';
+            $csv_path      = $uploaded_tmp;
+            $wp_filesystem = $this->get_filesystem();
 
             if ( $ext === 'zip' ) {
                 if ( ! class_exists( 'ZipArchive' ) ) {
@@ -246,10 +279,11 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 $zip->extractTo( $extract_dir );
                 $zip->close();
 
-                // Locate the CSV file inside the extracted archive
                 $found_csv = glob( $extract_dir . '/*.csv' );
                 if ( empty( $found_csv ) ) {
-                    $this->recursive_rmdir( $extract_dir );
+                    if ( $wp_filesystem ) {
+                        $wp_filesystem->rmdir( $extract_dir, true );
+                    }
                     add_settings_error( 'dm_kcs_kb_import_messages', 'import_zip_nocsv', esc_html__( 'No CSV file was found inside the uploaded ZIP package.', 'dm-kcs-kb' ), 'error' );
                     return;
                 }
@@ -259,18 +293,65 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 return;
             }
 
-            $overwrite = isset( $_POST['dm_kcs_kb_import_overwrite'] ) && $_POST['dm_kcs_kb_import_overwrite'] === '1';
+            $overwrite    = isset( $_POST['dm_kcs_kb_import_overwrite'] ) && sanitize_text_field( wp_unslash( $_POST['dm_kcs_kb_import_overwrite'] ) ) === '1';
+            $raw_csv_text = $wp_filesystem ? $wp_filesystem->get_contents( $csv_path ) : '';
 
-            if ( ( $handle = fopen( $csv_path, 'r' ) ) !== false ) {
-                $bom = fread( $handle, 3 );
-                if ( $bom !== "\xEF\xBB\xBF" ) {
-                    rewind( $handle );
+            if ( $raw_csv_text !== false && $raw_csv_text !== '' ) {
+                if ( strncmp( $raw_csv_text, "\xEF\xBB\xBF", 3 ) === 0 ) {
+                    $raw_csv_text = substr( $raw_csv_text, 3 );
                 }
 
-                $headers = fgetcsv( $handle, 0, ',' );
-                if ( ! $headers ) {
-                    fclose( $handle );
-                    if ( $extract_dir ) $this->recursive_rmdir( $extract_dir );
+                $rows        = array();
+                $current_row = array();
+                $field       = '';
+                $in_quotes   = false;
+                $len         = strlen( $raw_csv_text );
+
+                for ( $i = 0; $i < $len; $i++ ) {
+                    $ch   = $raw_csv_text[ $i ];
+                    $next = ( $i + 1 < $len ) ? $raw_csv_text[ $i + 1 ] : '';
+
+                    if ( $in_quotes ) {
+                        if ( $ch === '"' && $next === '"' ) {
+                            $field .= '"';
+                            $i++;
+                        } elseif ( $ch === '"' ) {
+                            $in_quotes = false;
+                        } else {
+                            $field .= $ch;
+                        }
+                    } else {
+                        if ( $ch === '"' ) {
+                            $in_quotes = true;
+                        } elseif ( $ch === ',' ) {
+                            $current_row[] = $field;
+                            $field         = '';
+                        } elseif ( $ch === "\r" && $next === "\n" ) {
+                            $current_row[] = $field;
+                            $rows[]        = $current_row;
+                            $current_row   = array();
+                            $field         = '';
+                            $i++;
+                        } elseif ( $ch === "\n" || $ch === "\r" ) {
+                            $current_row[] = $field;
+                            $rows[]        = $current_row;
+                            $current_row   = array();
+                            $field         = '';
+                        } else {
+                            $field .= $ch;
+                        }
+                    }
+                }
+                if ( $field !== '' || ! empty( $current_row ) ) {
+                    $current_row[] = $field;
+                    $rows[]        = $current_row;
+                }
+
+                $headers = array_shift( $rows );
+                if ( empty( $headers ) ) {
+                    if ( $extract_dir && $wp_filesystem ) {
+                        $wp_filesystem->rmdir( $extract_dir, true );
+                    }
                     add_settings_error( 'dm_kcs_kb_import_messages', 'import_header_error', esc_html__( 'The uploaded CSV file is empty.', 'dm-kcs-kb' ), 'error' );
                     return;
                 }
@@ -285,7 +366,7 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                 $strict_html   = $this->get_strict_html_whitelist();
                 $current_user  = wp_get_current_user();
 
-                while ( ( $data = fgetcsv( $handle, 0, ',' ) ) !== false ) {
+                foreach ( $rows as $data ) {
                     if ( count( $data ) !== count( $headers ) ) {
                         continue;
                     }
@@ -319,7 +400,7 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                     if ( ! empty( $row['datecreated'] ) ) {
                         $parsed_date = strtotime( $row['datecreated'] );
                         if ( $parsed_date ) {
-                            $post_date = date( 'Y-m-d H:i:s', $parsed_date );
+                            $post_date = gmdate( 'Y-m-d H:i:s', $parsed_date );
                         }
                     }
 
@@ -339,34 +420,34 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
 
                     if ( $existing_post_id ) {
                         $post_data['ID'] = $existing_post_id;
-                        $post_id = wp_update_post( $post_data );
-                        if ( ! is_wp_error( $post_id ) ) {
+                        $target_post_id  = wp_update_post( $post_data );
+                        if ( ! is_wp_error( $target_post_id ) ) {
                             $updated_count++;
-                            update_post_meta( $post_id, '_edit_last', $author_id );
+                            update_post_meta( $target_post_id, '_edit_last', $author_id );
                         }
                     } else {
                         $post_data['post_author'] = $author_id;
                         $post_data['post_date']   = $post_date;
-                        $post_id = wp_insert_post( $post_data );
-                        if ( ! is_wp_error( $post_id ) ) {
+                        $target_post_id           = wp_insert_post( $post_data );
+                        if ( ! is_wp_error( $target_post_id ) ) {
                             $created_count++;
                         }
                     }
 
-                    if ( ! is_wp_error( $post_id ) ) {
+                    if ( ! is_wp_error( $target_post_id ) ) {
                         if ( ! empty( $row['categories'] ) ) {
                             $categories = array_map( 'trim', explode( ',', $row['categories'] ) );
-                            wp_set_object_terms( $post_id, $categories, 'dm-kcs-kb-categories' );
+                            wp_set_object_terms( $target_post_id, $categories, 'dm-kcs-kb-categories' );
                         }
 
                         $imported_keywords = '';
                         if ( ! empty( $row['keywords'] ) ) {
-                            $stripped = wp_strip_all_tags( wp_unslash( $row['keywords'] ) );
-                            $filtered = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $stripped );
+                            $stripped          = wp_strip_all_tags( wp_unslash( $row['keywords'] ) );
+                            $filtered          = preg_replace( '/[^a-zA-Z0-9\s,\-_]/u', '', $stripped );
                             $imported_keywords = sanitize_text_field( $filtered );
                             if ( ! empty( $imported_keywords ) ) {
                                 $keywords_arr = array_map( 'trim', explode( ',', $imported_keywords ) );
-                                wp_set_object_terms( $post_id, $keywords_arr, 'dm-kcs-kb-tags' );
+                                wp_set_object_terms( $target_post_id, $keywords_arr, 'dm-kcs-kb-tags' );
                             }
                         }
 
@@ -379,9 +460,9 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
 
                         $clean_fields = array();
                         foreach ( $raw_fields as $field_key => $field_html ) {
-                            $localized_html = $this->localize_imported_images( $field_html, $post_id, $extract_dir, $images_count );
+                            $localized_html             = $this->localize_imported_images( $field_html, $target_post_id, $extract_dir, $images_count );
                             $clean_fields[ $field_key ] = wp_kses( $localized_html, $strict_html );
-                            update_post_meta( $post_id, 'dm_kcs_kb_' . $field_key, $clean_fields[ $field_key ] );
+                            update_post_meta( $target_post_id, 'dm_kcs_kb_' . $field_key, $clean_fields[ $field_key ] );
                         }
 
                         $compiled_content = DM_KCS_KB_Post_Type::compile_searchable_post_content(
@@ -393,87 +474,90 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                         );
 
                         wp_update_post( array(
-                            'ID'           => $post_id,
+                            'ID'           => $target_post_id,
                             'post_content' => $compiled_content,
                         ) );
+
+                        if ( isset( $row['flagged'] ) ) {
+                            $flag_raw   = strtolower( trim( (string) $row['flagged'] ) );
+                            $flag_value = in_array( $flag_raw, array( '1', 'true', 'yes', 'flagged' ), true ) ? '1' : '0';
+                            update_post_meta( $target_post_id, '_dm_kcs_kb_flagged', $flag_value );
+                        }
                     }
                 }
 
-                fclose( $handle );
-                if ( $extract_dir ) {
-                    $this->recursive_rmdir( $extract_dir );
-                }
-                
-                $message = '';
-                if ( $created_count > 0 ) {
-                    $message .= sprintf( esc_html__( 'Successfully imported %d new articles. ', 'dm-kcs-kb' ), $created_count );
-                }
-                if ( $updated_count > 0 ) {
-                    $message .= sprintf( esc_html__( 'Successfully updated %d existing articles. ', 'dm-kcs-kb' ), $updated_count );
-                }
-                if ( $images_count > 0 ) {
-                    $message .= sprintf( esc_html__( 'Organized %d screenshots into per-article media folders.', 'dm-kcs-kb' ), $images_count );
-                }
-                if ( $created_count === 0 && $updated_count === 0 ) {
-                    $message = esc_html__( 'No changes made. Please verify your import file content.', 'dm-kcs-kb' );
+                if ( $extract_dir && $wp_filesystem ) {
+                    $wp_filesystem->rmdir( $extract_dir, true );
                 }
 
-                add_settings_error(
-                    'dm_kcs_kb_import_messages',
-                    'import_success',
-                    $message,
-                    'updated'
+                $message = sprintf(
+                    /* translators: 1: Created count, 2: Updated count, 3: Imported image count */
+                    esc_html__( 'Import completed: %1$d created, %2$d updated, %3$d images imported.', 'dm-kcs-kb' ),
+                    $created_count,
+                    $updated_count,
+                    $images_count
                 );
+                add_settings_error( 'dm_kcs_kb_import_messages', 'import_success', $message, 'updated' );
             } else {
-                if ( $extract_dir ) $this->recursive_rmdir( $extract_dir );
-                add_settings_error( 'dm_kcs_kb_import_messages', 'import_open_error', esc_html__( 'Could not open the uploaded file.', 'dm-kcs-kb' ), 'error' );
+                if ( $extract_dir && $wp_filesystem ) {
+                    $wp_filesystem->rmdir( $extract_dir, true );
+                }
+                add_settings_error( 'dm_kcs_kb_import_messages', 'import_open_error', esc_html__( 'Could not read the uploaded CSV file.', 'dm-kcs-kb' ), 'error' );
             }
         }
 
         /**
-         * Imports bundled ZIP images (images/{old_id}/file.png) or sideloads remote/legacy image URLs
-         * directly into /wp-content/uploads/kcs-articles/{post_id}/ and registers them in the Media Library.
+         * Copies bundled ZIP images (or downloads remote image URLs) into
+         * /wp-content/uploads/kcs-articles/{post_id}/, registers them in Media Library,
+         * and rewrites <img> src attributes to the local WordPress upload URL.
          */
-        private function localize_imported_images( $html, $post_id, $extract_dir, &$images_count ) {
+        private function localize_imported_images( $html, $target_post_id, $extract_dir, &$images_count ) {
             if ( stripos( $html, '<img' ) === false ) {
                 return $html;
             }
 
-            $uploads    = wp_upload_dir();
-            $target_sub = '/kcs-articles/' . absint( $post_id );
-            $target_dir = $uploads['basedir'] . $target_sub;
-            $target_url = $uploads['baseurl'] . $target_sub;
+            $uploads       = wp_upload_dir();
+            $target_sub    = '/kcs-articles/' . absint( $target_post_id );
+            $target_dir    = $uploads['basedir'] . $target_sub;
+            $target_url    = $uploads['baseurl'] . $target_sub;
+            $wp_filesystem = $this->get_filesystem();
 
-            return preg_replace_callback( '/<img\b[^>]*\bsrc=["\']([^"\']+)["\'][^>]*>/i', function( $matches ) use ( $post_id, $extract_dir, $uploads, $target_dir, $target_url, &$images_count ) {
+            return preg_replace_callback( '/<img\b[^>]*\bsrc=["\']([^"\']+)["\'][^>]*>/i', function( $matches ) use ( $target_post_id, $extract_dir, $target_dir, $target_url, $wp_filesystem, &$images_count ) {
                 $full_tag = $matches[0];
-                $src      = $matches[1];
+                $src      = trim( $matches[1] );
 
-                // Already pointing to this article's local folder
-                if ( strpos( $src, $target_url . '/' ) === 0 ) {
+                if ( $src === '' || strpos( $src, $target_url ) === 0 ) {
                     return $full_tag;
                 }
 
                 wp_mkdir_p( $target_dir );
                 $filename = wp_unique_filename( $target_dir, sanitize_file_name( basename( wp_parse_url( $src, PHP_URL_PATH ) ) ) );
-                $dest     = $target_dir . '/' . $filename;
-                $copied   = false;
+                if ( empty( $filename ) ) {
+                    $filename = 'kcs-image-' . wp_generate_password( 6, false ) . '.png';
+                }
+                $dest   = $target_dir . '/' . $filename;
+                $copied = false;
 
-                // Case 1: Relative image path inside an extracted ZIP package (e.g., images/42/screenshot.png)
-                if ( $extract_dir && strpos( $src, 'images/' ) === 0 ) {
-                    $clean_rel = ltrim( str_replace( '..', '', $src ), '/' );
-                    $zip_file  = trailingslashit( $extract_dir ) . $clean_rel;
-                    if ( file_exists( $zip_file ) && is_file( $zip_file ) ) {
-                        $copied = @copy( $zip_file, $dest );
+                if ( $extract_dir && ! preg_match( '#^https?://#i', $src ) ) {
+                    $rel_path  = ltrim( str_replace( '\\', '/', $src ), './' );
+                    $candidate = realpath( trailingslashit( $extract_dir ) . $rel_path );
+                    $real_base = realpath( $extract_dir );
+
+                    if ( $candidate && $real_base && strpos( $candidate, $real_base ) === 0 && is_file( $candidate ) && $wp_filesystem ) {
+                        $copied = $wp_filesystem->copy( $candidate, $dest, true );
                     }
                 }
-                // Case 2: Remote HTTP/HTTPS URL from another site -> sideload into this article's folder
-                elseif ( preg_match( '#^https?://#i', $src ) && strpos( $src, $uploads['baseurl'] ) !== 0 ) {
-                    $response = wp_remote_get( $src, array( 'timeout' => 15 ) );
-                    if ( ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response ) === 200 ) {
-                        $body = wp_remote_retrieve_body( $response );
-                        if ( ! empty( $body ) ) {
-                            $copied = ( file_put_contents( $dest, $body ) !== false );
+
+                if ( ! $copied && preg_match( '#^https?://#i', $src ) ) {
+                    if ( ! function_exists( 'download_url' ) ) {
+                        require_once ABSPATH . 'wp-admin/includes/file.php';
+                    }
+                    $tmp_file = download_url( $src, 15 );
+                    if ( ! is_wp_error( $tmp_file ) ) {
+                        if ( $wp_filesystem ) {
+                            $copied = $wp_filesystem->copy( $tmp_file, $dest, true );
                         }
+                        wp_delete_file( $tmp_file );
                     }
                 }
 
@@ -485,9 +569,9 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
                         'post_title'     => preg_replace( '/\.[^.]+$/', '', $filename ),
                         'post_content'   => '',
                         'post_status'    => 'inherit',
-                        'post_parent'    => absint( $post_id ),
+                        'post_parent'    => absint( $target_post_id ),
                     );
-                    $attach_id = wp_insert_attachment( $attachment, $dest, absint( $post_id ) );
+                    $attach_id = wp_insert_attachment( $attachment, $dest, absint( $target_post_id ) );
                     if ( ! is_wp_error( $attach_id ) ) {
                         require_once ABSPATH . 'wp-admin/includes/image.php';
                         $attach_data = wp_generate_attachment_metadata( $attach_id, $dest );
@@ -500,27 +584,6 @@ if ( ! class_exists( 'DM_KCS_KB_Import_Export' ) ) {
 
                 return $full_tag;
             }, $html );
-        }
-
-        private function recursive_rmdir( $dir ) {
-            if ( ! is_dir( $dir ) ) {
-                return;
-            }
-            $items = scandir( $dir );
-            if ( is_array( $items ) ) {
-                foreach ( $items as $item ) {
-                    if ( $item === '.' || $item === '..' ) {
-                        continue;
-                    }
-                    $path = $dir . '/' . $item;
-                    if ( is_dir( $path ) ) {
-                        $this->recursive_rmdir( $path );
-                    } else {
-                        @unlink( $path );
-                    }
-                }
-            }
-            @rmdir( $dir );
         }
     }
 }

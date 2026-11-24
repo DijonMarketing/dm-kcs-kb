@@ -1,16 +1,17 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
     class DM_KCS_KB_Widget extends WP_Widget {
 
-        /**
-         * Register widget with WordPress.
-         */
         public function __construct() {
-            $widget_options = [
+            $widget_options = array(
                 'classname'   => 'dm_kcs_kb_widget',
                 'description' => esc_html__( 'Displays related KCS articles based on shared categories, environment keywords, and KCS tags.', 'dm-kcs-kb' ),
-            ];
+            );
 
             parent::__construct(
                 'dm-kcs-kb-widget',
@@ -19,9 +20,6 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
             );
         }
 
-        /**
-         * Front-end display of widget.
-         */
         public function widget( $args, $instance ) {
             if ( ! is_singular( 'dm-kcs-kb' ) ) {
                 return;
@@ -30,24 +28,23 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
             wp_enqueue_style(
                 'dm-kcs-kb-widget-style',
                 DM_KCS_KB_URL . 'assets/frontend.css',
-                [],
+                array(),
                 DM_KCS_KB_VERSION,
                 'all'
             );
 
-            $title  = ! empty( $instance['title'] ) ? apply_filters( 'widget_title', $instance['title'] ) : esc_html__( 'Related Articles', 'dm-kcs-kb' );
-            $number = ! empty( $instance['number'] ) ? absint( $instance['number'] ) : 5;
-            $image  = isset( $instance['image'] ) ? (bool) $instance['image'] : false;
+            $title           = ! empty( $instance['title'] ) ? apply_filters( 'widget_title', $instance['title'] ) : esc_html__( 'Related Articles', 'dm-kcs-kb' );
+            $number          = ! empty( $instance['number'] ) ? absint( $instance['number'] ) : 5;
+            $dm_kcs_kb_image = isset( $instance['image'] ) ? (bool) $instance['image'] : false;
 
             $current_post_id = get_the_ID();
 
-            // Helper to tokenize any string into unique, lowercase 3+ character words (language-agnostic)
             $tokenize = function( $text ) {
                 $clean = wp_strip_all_tags( (string) $text );
                 $clean = preg_replace( '/[^\p{L}\p{N}\s]/u', ' ', $clean );
                 $clean = mb_strtolower( trim( $clean ) );
                 if ( $clean === '' ) {
-                    return [];
+                    return array();
                 }
                 $words = preg_split( '/\s+/', $clean );
                 $valid = array_filter( $words, function( $word ) {
@@ -56,47 +53,42 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
                 return array_values( array_unique( $valid ) );
             };
 
-            // 1. Gather current article signals: Categories, Keywords, and ALL Environment words
-            $cat_terms    = get_the_terms( $current_post_id, 'dm-kcs-kb-categories' );
-            $term_ids     = ( ! empty( $cat_terms ) && ! is_wp_error( $cat_terms ) ) ? array_map( 'intval', wp_list_pluck( $cat_terms, 'term_id' ) ) : [];
+            $cat_terms   = get_the_terms( $current_post_id, 'dm-kcs-kb-categories' );
+            $term_ids    = ( ! empty( $cat_terms ) && ! is_wp_error( $cat_terms ) ) ? array_map( 'intval', wp_list_pluck( $cat_terms, 'term_id' ) ) : array();
 
-            $kw_terms     = get_the_terms( $current_post_id, 'dm-kcs-kb-tags' );
-            $keyword_ids  = ( ! empty( $kw_terms ) && ! is_wp_error( $kw_terms ) ) ? array_map( 'intval', wp_list_pluck( $kw_terms, 'term_id' ) ) : [];
+            $kw_terms    = get_the_terms( $current_post_id, 'dm-kcs-kb-tags' );
+            $keyword_ids = ( ! empty( $kw_terms ) && ! is_wp_error( $kw_terms ) ) ? array_map( 'intval', wp_list_pluck( $kw_terms, 'term_id' ) ) : array();
 
             $current_env  = get_post_meta( $current_post_id, 'dm_kcs_kb_environment', true );
             $target_words = $tokenize( $current_env );
 
-            // If the article has no Categories, Keywords, or Environment words, nothing can match
             if ( empty( $term_ids ) && empty( $keyword_ids ) && empty( $target_words ) ) {
                 return;
             }
 
-            // 2. Single fast, indexed candidate query:
-            // Pulls published articles sharing at least 1 Category OR at least 1 Keyword (or all if neither exists)
-            // WordPress automatically primes postmeta and taxonomy term caches in bulk for these candidates.
-            $candidate_args = [
+            $candidate_args = array(
                 'post_type'      => 'dm-kcs-kb',
                 'posts_per_page' => -1,
                 'post_status'    => 'publish',
-                'post__not_in'   => [ $current_post_id ],
+                'post__not_in'   => array( $current_post_id ),
                 'orderby'        => 'title',
                 'order'          => 'ASC',
-            ];
+            );
 
-            $tax_clauses = [];
+            $tax_clauses = array();
             if ( ! empty( $term_ids ) ) {
-                $tax_clauses[] = [
+                $tax_clauses[] = array(
                     'taxonomy' => 'dm-kcs-kb-categories',
                     'field'    => 'term_id',
                     'terms'    => $term_ids,
-                ];
+                );
             }
             if ( ! empty( $keyword_ids ) ) {
-                $tax_clauses[] = [
+                $tax_clauses[] = array(
                     'taxonomy' => 'dm-kcs-kb-tags',
                     'field'    => 'term_id',
                     'terms'    => $keyword_ids,
-                ];
+                );
             }
 
             if ( count( $tax_clauses ) > 1 ) {
@@ -112,14 +104,12 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
                 return;
             }
 
-            // 3. Score every candidate in PHP across the ENTIRE Environment field + Categories + Keywords
-            $scored_candidates = [];
-            $min_score         = 5; // Requires meaningful overlap (e.g., Category + Env word, or 2+ Env words, or Keyword + Env word)
+            $scored_candidates = array();
+            $min_score         = 5;
 
             foreach ( $candidates_query->posts as $candidate ) {
                 $score = 0;
 
-                // +3 points per matching whole word anywhere in the Environment field
                 if ( ! empty( $target_words ) ) {
                     $cand_env   = get_post_meta( $candidate->ID, 'dm_kcs_kb_environment', true );
                     $cand_words = $tokenize( $cand_env );
@@ -129,7 +119,6 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
                     }
                 }
 
-                // +4 points per shared KCS Keyword
                 if ( ! empty( $keyword_ids ) ) {
                     $cand_kws = get_the_terms( $candidate->ID, 'dm-kcs-kb-tags' );
                     if ( ! empty( $cand_kws ) && ! is_wp_error( $cand_kws ) ) {
@@ -139,7 +128,6 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
                     }
                 }
 
-                // +2 points per shared KCS Category
                 if ( ! empty( $term_ids ) ) {
                     $cand_cats = get_the_terms( $candidate->ID, 'dm-kcs-kb-categories' );
                     if ( ! empty( $cand_cats ) && ! is_wp_error( $cand_cats ) ) {
@@ -150,11 +138,11 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
                 }
 
                 if ( $score >= $min_score ) {
-                    $scored_candidates[] = [
+                    $scored_candidates[] = array(
                         'post'  => $candidate,
                         'score' => $score,
                         'title' => $candidate->post_title,
-                    ];
+                    );
                 }
             }
 
@@ -162,7 +150,6 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
                 return;
             }
 
-            // 4. Sort by highest relevance score first, breaking ties alphabetically by title
             usort( $scored_candidates, function( $a, $b ) {
                 if ( $a['score'] === $b['score'] ) {
                     return strcasecmp( $a['title'], $b['title'] );
@@ -173,21 +160,18 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
             $top_matches = array_slice( array_column( $scored_candidates, 'post' ), 0, $number );
             $matched_ids = wp_list_pluck( $top_matches, 'ID' );
 
-            // Run a standard WP_Query preserving our exact relevance score order ('post__in')
-            $articles = new WP_Query( [
+            $dm_kcs_kb_articles = new WP_Query( array(
                 'post_type'      => 'dm-kcs-kb',
                 'post_status'    => 'publish',
                 'posts_per_page' => count( $matched_ids ),
                 'post__in'       => $matched_ids,
                 'orderby'        => 'post__in',
-            ] );
+            ) );
 
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo $args['before_widget'];
+            echo wp_kses_post( $args['before_widget'] );
 
             if ( ! empty( $title ) ) {
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                echo $args['before_title'] . esc_html( $title ) . $args['after_title'];
+                echo wp_kses_post( $args['before_title'] . esc_html( $title ) . $args['after_title'] );
             }
 
             $widget_view_path = DM_KCS_KB_PATH . 'views/dm-kcs-kb_widget.php';
@@ -198,13 +182,9 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
 
             wp_reset_postdata();
 
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo $args['after_widget'];
+            echo wp_kses_post( $args['after_widget'] );
         }
 
-        /**
-         * Back-end widget form.
-         */
         public function form( $instance ) {
             $title  = isset( $instance['title'] ) ? $instance['title'] : '';
             $number = isset( $instance['number'] ) ? absint( $instance['number'] ) : 5;
@@ -227,9 +207,6 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
             <?php
         }
 
-        /**
-         * Sanitize widget form values as they are saved.
-         */
         public function update( $new_instance, $old_instance ) {
             $instance           = $old_instance;
             $instance['title']  = sanitize_text_field( $new_instance['title'] );
@@ -244,14 +221,11 @@ if ( ! class_exists( 'DM_KCS_KB_Widget' ) ) {
 if ( ! class_exists( 'DM_KCS_KB_Incoming_Links_Widget' ) ) {
     class DM_KCS_KB_Incoming_Links_Widget extends WP_Widget {
 
-        /**
-         * Register widget with WordPress.
-         */
         public function __construct() {
-            $widget_options = [
+            $widget_options = array(
                 'classname'   => 'dm_kcs_kb_incoming_links_widget',
                 'description' => esc_html__( 'Displays other KCS articles linking to the current article.', 'dm-kcs-kb' ),
-            ];
+            );
 
             parent::__construct(
                 'dm-kcs-kb-incoming-links-widget',
@@ -260,9 +234,6 @@ if ( ! class_exists( 'DM_KCS_KB_Incoming_Links_Widget' ) ) {
             );
         }
 
-        /**
-         * Front-end display of widget.
-         */
         public function widget( $args, $instance ) {
             if ( ! is_singular( 'dm-kcs-kb' ) ) {
                 return;
@@ -271,69 +242,72 @@ if ( ! class_exists( 'DM_KCS_KB_Incoming_Links_Widget' ) ) {
             wp_enqueue_style(
                 'dm-kcs-kb-widget-style',
                 DM_KCS_KB_URL . 'assets/frontend.css',
-                [],
+                array(),
                 DM_KCS_KB_VERSION,
                 'all'
             );
 
-            $title  = ! empty( $instance['title'] ) ? apply_filters( 'widget_title', $instance['title'] ) : esc_html__( 'Linked Articles', 'dm-kcs-kb' );
-            $number = ! empty( $instance['number'] ) ? absint( $instance['number'] ) : 5;
-            $image  = isset( $instance['image'] ) ? (bool) $instance['image'] : false;
+            $title           = ! empty( $instance['title'] ) ? apply_filters( 'widget_title', $instance['title'] ) : esc_html__( 'Linked Articles', 'dm-kcs-kb' );
+            $number          = ! empty( $instance['number'] ) ? absint( $instance['number'] ) : 5;
+            $dm_kcs_kb_image = isset( $instance['image'] ) ? (bool) $instance['image'] : false;
 
             $current_id        = get_the_ID();
             $current_permalink = get_permalink( $current_id );
             $current_slug      = get_post_field( 'post_name', $current_id );
 
-            $options      = get_option( 'dm_kcs_kb_options', [] );
+            $options      = get_option( 'dm_kcs_kb_options', array() );
             $archive_slug = ! empty( $options['dm_kcs_kb_archive_slug'] ) ? sanitize_title( $options['dm_kcs_kb_archive_slug'] ) : 'articles';
 
             global $wpdb;
 
-            $search_patterns = [
-                '%' . $wpdb->esc_like( $current_permalink ) . '%',
-                '%' . $wpdb->esc_like( '/' . $archive_slug . '/' . $current_slug ) . '%',
-                '%' . $wpdb->esc_like( '?p=' . $current_id ) . '%',
-                '%' . $wpdb->esc_like( 'p=' . $current_id ) . '%',
-            ];
+            $cache_key    = 'dm_kcs_kb_incoming_' . $current_id;
+            $matching_ids = wp_cache_get( $cache_key, 'dm-kcs-kb' );
 
-            $sql = "SELECT DISTINCT pm.post_id 
-                    FROM {$wpdb->postmeta} pm 
-                    INNER JOIN {$wpdb->posts} p ON pm.post_id = p.ID 
-                    WHERE p.post_type = 'dm-kcs-kb' 
-                      AND p.post_status = 'publish' 
-                      AND pm.post_id != %d 
-                      AND pm.meta_key IN ('dm_kcs_kb_issue', 'dm_kcs_kb_environment', 'dm_kcs_kb_cause', 'dm_kcs_kb_resolution') 
-                      AND (";
-
-            $conditions = [];
-            foreach ( $search_patterns as $pattern ) {
-                $conditions[] = 'pm.meta_value LIKE %s';
+            if ( false === $matching_ids ) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Cross-field KCS article backlink discovery cached via wp_cache_set().
+                $matching_ids = $wpdb->get_col(
+                    $wpdb->prepare(
+                        "SELECT DISTINCT pm.post_id
+                        FROM {$wpdb->postmeta} pm
+                        INNER JOIN {$wpdb->posts} p ON pm.post_id = p.ID
+                        WHERE p.post_type = 'dm-kcs-kb'
+                          AND p.post_status = 'publish'
+                          AND pm.post_id != %d
+                          AND pm.meta_key IN ('dm_kcs_kb_issue', 'dm_kcs_kb_environment', 'dm_kcs_kb_cause', 'dm_kcs_kb_resolution')
+                          AND (
+                              pm.meta_value LIKE %s
+                              OR pm.meta_value LIKE %s
+                              OR pm.meta_value LIKE %s
+                              OR pm.meta_value LIKE %s
+                          )",
+                        $current_id,
+                        '%' . $wpdb->esc_like( $current_permalink ) . '%',
+                        '%' . $wpdb->esc_like( '/' . $archive_slug . '/' . $current_slug ) . '%',
+                        '%' . $wpdb->esc_like( '?p=' . $current_id ) . '%',
+                        '%' . $wpdb->esc_like( 'p=' . $current_id ) . '%'
+                    )
+                );
+                wp_cache_set( $cache_key, $matching_ids, 'dm-kcs-kb', 300 );
             }
-            $sql .= implode( ' OR ', $conditions ) . ')';
-
-            $prep_args    = array_merge( [ $sql, $current_id ], $search_patterns );
-            $matching_ids = $wpdb->get_col( call_user_func_array( [ $wpdb, 'prepare' ], $prep_args ) );
 
             if ( empty( $matching_ids ) ) {
                 return;
             }
 
-            $query_args = [
+            $query_args = array(
                 'post_type'      => 'dm-kcs-kb',
                 'posts_per_page' => $number,
                 'post_status'    => 'publish',
                 'post__in'       => $matching_ids,
                 'orderby'        => 'post__in',
-            ];
+            );
 
-            $articles = new WP_Query( $query_args );
+            $dm_kcs_kb_articles = new WP_Query( $query_args );
 
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo $args['before_widget'];
+            echo wp_kses_post( $args['before_widget'] );
 
             if ( ! empty( $title ) ) {
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                echo $args['before_title'] . esc_html( $title ) . $args['after_title'];
+                echo wp_kses_post( $args['before_title'] . esc_html( $title ) . $args['after_title'] );
             }
 
             $widget_view_path = DM_KCS_KB_PATH . 'views/dm-kcs-kb_widget.php';
@@ -344,13 +318,9 @@ if ( ! class_exists( 'DM_KCS_KB_Incoming_Links_Widget' ) ) {
 
             wp_reset_postdata();
 
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo $args['after_widget'];
+            echo wp_kses_post( $args['after_widget'] );
         }
 
-        /**
-         * Back-end widget form.
-         */
         public function form( $instance ) {
             $title  = isset( $instance['title'] ) ? $instance['title'] : '';
             $number = isset( $instance['number'] ) ? absint( $instance['number'] ) : 5;
@@ -373,9 +343,6 @@ if ( ! class_exists( 'DM_KCS_KB_Incoming_Links_Widget' ) ) {
             <?php
         }
 
-        /**
-         * Sanitize widget form values as they are saved.
-         */
         public function update( $new_instance, $old_instance ) {
             $instance           = $old_instance;
             $instance['title']  = sanitize_text_field( $new_instance['title'] );
