@@ -109,11 +109,11 @@ $dm_kcs_kb_active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash(
                     <?php esc_html_e( 'What is Knowledge-Centered Success (KCS®)?', 'dm-kcs-kb' ); ?>
                 </h3>
                 <p style="font-size: 14px; color: #3c434a;">
-                    <?php esc_html_e( 'Knowledge-Centered Success (formerly Knowledge-Centered Support / Service) is a highly effective methodology designed to capture, structure, and reuse knowledge in the moment of support delivery. Rather than treating knowledge creation as a separate technical writing task, KCS integrates document authoring directly into the agent’s workflow as a natural by-product of solving problems.', 'dm-kcs-kb' ); ?>
+                    <?php esc_html_e( 'Knowledge-Centered Success (KCS®, formerly Knowledge-Centered Support / Service) is a methodology designed to capture, structure, and reuse knowledge in the moment of support delivery. Rather than treating knowledge creation as a separate technical writing task, KCS® integrates document authoring directly into the agent’s workflow as a natural by-product of solving problems.', 'dm-kcs-kb' ); ?>
                 </p>
                 
                 <h4 style="font-size: 15px; margin-top: 20px; margin-bottom: 10px; font-weight: 600; color: #1d2327;">
-                    <?php esc_html_e( 'The 4 Core KCS Principles:', 'dm-kcs-kb' ); ?>
+                    <?php esc_html_e( 'The 4 Core KCS® Principles:', 'dm-kcs-kb' ); ?>
                 </h4>
                 <ul style="list-style-type: disc; margin-left: 20px; font-size: 13.5px; color: #3c434a; margin-bottom: 20px;">
                     <li style="margin-bottom: 6px;"><strong><?php esc_html_e( 'Abundance:', 'dm-kcs-kb' ); ?></strong> <?php esc_html_e( 'Share knowledge; the more we share, the more we learn.', 'dm-kcs-kb' ); ?></li>
@@ -123,12 +123,16 @@ $dm_kcs_kb_active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash(
                 </ul>
 
                 <p style="font-size: 14px; color: #3c434a;">
-                    <?php esc_html_e( 'By following KCS, support departments experience faster onboarding, dramatically reduced escalation rates, improved customer success scores, and compile a reliable knowledge repository that is critical to powering modern AI and automated self-service systems.', 'dm-kcs-kb' ); ?>
+                    <?php esc_html_e( 'By following KCS® practices, support departments can experience faster onboarding, reduced escalation rates, and a structured knowledge repository that supports modern search and self-service workflows.', 'dm-kcs-kb' ); ?>
                 </p>
 
-                <p style="margin-top: 25px; border-top: 1px solid #f0f0f1; padding-top: 20px;">
+                <p style="font-size: 12.5px; color: #50575e; margin-top: 16px; margin-bottom: 0;">
+                    <?php esc_html_e( 'KCS® is a service mark of the Consortium for Service Innovation™. This plugin is an independent open-source tool and is not endorsed by or affiliated with the Consortium for Service Innovation.', 'dm-kcs-kb' ); ?>
+                </p>
+
+                <p style="margin-top: 20px; border-top: 1px solid #f0f0f1; padding-top: 20px;">
                     <a href="https://www.serviceinnovation.org/kcs/" target="_blank" rel="noopener noreferrer" class="button button-secondary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
-                        <?php esc_html_e( 'Visit the KCS Consortium Website', 'dm-kcs-kb' ); ?> 
+                        <?php esc_html_e( 'Visit the KCS® Consortium Website', 'dm-kcs-kb' ); ?> 
                         <span class="dashicons dashicons-external" style="font-size: 16px; width: 16px; height: 16px; line-height: 18px;"></span>
                     </a>
                 </p>
@@ -147,7 +151,7 @@ $dm_kcs_kb_active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash(
                 </p>
                 
                 <p style="font-size: 13.5px; color: #60513e; margin-bottom: 0;">
-                    <?php esc_html_e( 'Kristin was an extraordinary, certified KCS Coach who was deeply passionate about empowerment, organizational learning, and human collaboration. She taught me everything I know about KCS, instilling a profound understanding of what it means to build trusted, self-sustaining environments of knowledge. Her legacy of coaching and support lives on within the architecture of this software.', 'dm-kcs-kb' ); ?>
+                    <?php esc_html_e( 'Kristin was an extraordinary, certified KCS® Coach who was deeply passionate about empowerment, organizational learning, and human collaboration. She taught me everything I know about KCS®, instilling a profound understanding of what it means to build trusted, self-sustaining environments of knowledge. Her legacy of coaching and support lives on within the architecture of this software.', 'dm-kcs-kb' ); ?>
                 </p>
             </div>
 
