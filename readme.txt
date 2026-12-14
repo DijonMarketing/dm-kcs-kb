@@ -10,15 +10,13 @@ Tested up to: 7.1
 
 Requires PHP: 7.4
 
-Stable tag: 1.0.0
-
 License: GPLv2 or later
 
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 
 
-Build a Knowledge-Centered Success (KCS v6) knowledgebase in WordPress with structured Issue, Environment, Cause, and Resolution articles.
+Build a structured knowledgebase for Knowledge-Centered Success (KCS®) workflows in WordPress.
 
 
 
@@ -26,11 +24,11 @@ Build a Knowledge-Centered Success (KCS v6) knowledgebase in WordPress with stru
 
 
 
-**KCS Knowledgebase** turns WordPress into a disciplined, standards-aligned **Knowledge-Centered Success (KCS® v6)** repository designed for support teams, engineers, and self-service customers.
+KCS Knowledgebase helps teams capture and maintain structured support articles (Issue, Environment, Cause, and Resolution) inspired by Knowledge-Centered Success (KCS®) practices.
 
 
 
-Rather than treating documentation as a static blog, KCS Knowledgebase structures every article around the four core KCS diagnostic sections—**Issue**, **Environment**, **Cause**, and **Resolution**—and empowers support staff to capture, flag, and improve knowledge directly in the flow of work.
+KCS® is a service mark of the Consortium for Service Innovation™. This plugin is an independent open-source project and is not endorsed by or affiliated with the Consortium for Service Innovation.
 
 
 
