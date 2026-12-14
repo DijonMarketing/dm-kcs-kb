@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       KCS Knowledgebase
- * Plugin URI:        https://www.dijonmarketing.com/plugins/dm-kcs-kb/
+ * Plugin URI:        https://www.dijonmarketing.com/plugins-and-themes/dm-kcs-kb/
  * Description:       Build a knowledgebase using all of the best practices of Knowledge-Centered Success (KCS v6) as described by the Consortium for Service Innovation.
  * Version:           1.0.0
  * Requires at least: 6.2
