@@ -215,7 +215,7 @@ $dm_kcs_kb_restricted_editor_settings = array(
             <label><?php echo esc_html( $dm_kcs_kb_issue_label ); ?><?php if ( ! empty( $dm_kcs_kb_options['dm_kcs_kb_issue_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
             <?php
             $dm_kcs_kb_issue_settings                  = $dm_kcs_kb_restricted_editor_settings;
-            $dm_kcs_kb_issue_settings['textarea_rows'] = 8;
+            $dm_kcs_kb_issue_settings['textarea_rows'] = 5;
             wp_editor( $dm_kcs_kb_issue, 'dm_kcs_kb_issue', $dm_kcs_kb_issue_settings );
             ?>
         </div>
@@ -224,7 +224,7 @@ $dm_kcs_kb_restricted_editor_settings = array(
             <label><?php echo esc_html( $dm_kcs_kb_environment_label ); ?><?php if ( ! empty( $dm_kcs_kb_options['dm_kcs_kb_environment_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
             <?php
             $dm_kcs_kb_env_settings                  = $dm_kcs_kb_restricted_editor_settings;
-            $dm_kcs_kb_env_settings['textarea_rows'] = 4;
+            $dm_kcs_kb_env_settings['textarea_rows'] = 5;
             wp_editor( $dm_kcs_kb_environment, 'dm_kcs_kb_environment', $dm_kcs_kb_env_settings );
             ?>
         </div>
@@ -233,7 +233,7 @@ $dm_kcs_kb_restricted_editor_settings = array(
             <label><?php echo esc_html( $dm_kcs_kb_cause_label ); ?><?php if ( ! empty( $dm_kcs_kb_options['dm_kcs_kb_cause_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
             <?php
             $dm_kcs_kb_cause_settings                  = $dm_kcs_kb_restricted_editor_settings;
-            $dm_kcs_kb_cause_settings['textarea_rows'] = 4;
+            $dm_kcs_kb_cause_settings['textarea_rows'] = 5;
             wp_editor( $dm_kcs_kb_cause, 'dm_kcs_kb_cause', $dm_kcs_kb_cause_settings );
             ?>
         </div>
@@ -242,7 +242,7 @@ $dm_kcs_kb_restricted_editor_settings = array(
             <label><?php echo esc_html( $dm_kcs_kb_resolution_label ); ?><?php if ( ! empty( $dm_kcs_kb_options['dm_kcs_kb_resolution_required'] ) ) echo ' <span class="required">*</span>'; ?></label>
             <?php
             $dm_kcs_kb_res_settings                  = $dm_kcs_kb_restricted_editor_settings;
-            $dm_kcs_kb_res_settings['textarea_rows'] = 8;
+            $dm_kcs_kb_res_settings['textarea_rows'] = 5;
             wp_editor( $dm_kcs_kb_resolution, 'dm_kcs_kb_resolution', $dm_kcs_kb_res_settings );
             ?>
         </div>
